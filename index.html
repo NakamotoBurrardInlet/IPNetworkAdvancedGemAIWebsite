@@ -1,0 +1,2788 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IP Information Wizard — Network Indexing &amp; Inspection Console</title>
+  <style>
+    /* =====================================================================
+       IP Information Wizard — Normal-Screen Edition (Light / Dark / Rainbow)
+       ===================================================================== */
+    :root {
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --r-lg: 14px;
+      --r-md: 10px;
+      --r-sm: 7px;
+      --ease: 190ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #070b14;
+      --bg-mesh:
+        radial-gradient(circle at 8% 6%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(99, 102, 241, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.1), transparent 44%);
+      --grid-line: rgba(148, 163, 184, 0.045);
+      --surface: rgba(13, 20, 36, 0.84);
+      --surface-solid: #0f172a;
+      --surface-soft: rgba(255, 255, 255, 0.042);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --accent-ink: #031220;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --host-bit: #a78bfa;
+      --map-land: rgba(56, 189, 248, 0.18);
+      --map-stroke: rgba(56, 189, 248, 0.38);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    html[data-theme="light"] {
+      --bg: #eef3f9;
+      --bg-mesh:
+        radial-gradient(circle at 6% 6%, rgba(14, 165, 233, 0.18), transparent 40%),
+        radial-gradient(circle at 94% 12%, rgba(79, 70, 229, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.1), transparent 46%);
+      --grid-line: rgba(15, 23, 42, 0.04);
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-solid: #ffffff;
+      --surface-soft: rgba(15, 23, 42, 0.045);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --accent-ink: #ffffff;
+      --ok: #059669;
+      --warn: #b45309;
+      --err: #dc2626;
+      --host-bit: #7c3aed;
+      --map-land: rgba(2, 132, 199, 0.18);
+      --map-stroke: rgba(2, 132, 199, 0.44);
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.075);
+    }
+
+    html[data-theme="rainbow"] {
+      --bg: #0b081b;
+      --bg-mesh: linear-gradient(125deg, #ff3cac38, #784ba038, #2b86c538, #00f5a030, #ffd1662b, #ff3cac38);
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --surface: rgba(19, 13, 40, 0.84);
+      --surface-solid: #171030;
+      --surface-soft: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.24);
+      --text: #fff9ff;
+      --muted: #dfd5ff;
+      --accent: #ff5ec4;
+      --accent-2: #00e5ff;
+      --accent-ink: #100622;
+      --ok: #00f5a0;
+      --warn: #ffd166;
+      --err: #ff6b8b;
+      --host-bit: #ffd166;
+      --map-land: rgba(0, 229, 255, 0.22);
+      --map-stroke: rgba(255, 94, 196, 0.54);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.46);
+    }
+
+    @keyframes rainbowFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes prismSlide {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.84); }
+    }
+    @keyframes ripple {
+      0% { r: 5; opacity: 0.92; }
+      100% { r: 22; opacity: 0; }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.44;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+      transition: background var(--ease), color var(--ease);
+    }
+
+    .bg-layer, .bg-grid { position: fixed; inset: 0; pointer-events: none; }
+    .bg-layer { z-index: -2; background: var(--bg-mesh); }
+    html[data-theme="rainbow"] .bg-layer { background-size: 300% 300%; animation: rainbowFlow 14s ease infinite; }
+    .bg-grid {
+      z-index: -1;
+      background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: radial-gradient(circle at 50% 18%, black 40%, transparent 92%);
+      -webkit-mask-image: radial-gradient(circle at 50% 18%, black 40%, transparent 92%);
+    }
+
+    /* Normal-Screen Centered Shell */
+    .shell {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: 10px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .muted { color: var(--muted); }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: var(--surface-soft);
+    }
+
+    .glass {
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+    }
+    html[data-theme="rainbow"] .glass::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1.4px;
+      background: linear-gradient(90deg, #ff3cac, #ffb703, #00f5a0, #00bbf9, #9b5de5, #ff3cac);
+      background-size: 200% 100%;
+      animation: prismSlide 6s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.65;
+    }
+
+    /* Compact Header (52px) */
+    .topbar {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+    }
+    html[data-theme="rainbow"] .logo {
+      background: linear-gradient(135deg, #ff3cac, #ffb703, #00f5a0, #00bbf9, #9b5de5);
+      background-size: 240% 240%; animation: rainbowFlow 5s ease infinite; color: #0b061d;
+    }
+    .logo svg { width: 19px; height: 19px; }
+    .brand h1 { margin: 0; font-size: 1rem; letter-spacing: 0.07em; font-weight: 850; line-height: 1.1; }
+    html[data-theme="rainbow"] .brand h1 {
+      background: linear-gradient(90deg, #ff85d0, #ffe066, #4efcc0, #66d9ff, #d0a8ff);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .brand p { margin: 1px 0 0; font-size: 0.71rem; color: var(--muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .pill.ready .dot { background: var(--ok); animation: pulse 2s infinite; }
+
+    .theme-switch {
+      display: inline-flex; padding: 2px; gap: 2px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .theme-btn {
+      border: 0; background: transparent; color: var(--muted); font-family: inherit;
+      font-weight: 700; font-size: 0.72rem; padding: 4px 11px; border-radius: 999px;
+      cursor: pointer; transition: all var(--ease);
+    }
+    .theme-btn:hover { color: var(--text); }
+    .theme-btn.active { background: var(--accent); color: var(--accent-ink); }
+    html[data-theme="rainbow"] .theme-btn.active {
+      background: linear-gradient(90deg, #ff3cac, #ffb703, #00f5a0, #00bbf9); color: #0e0720;
+    }
+
+    /* Compact Search Strip */
+    .search-strip { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .search-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 7px; align-items: center; }
+    .input-shell {
+      display: flex; align-items: center; gap: 8px;
+      padding: 3px 6px 3px 10px;
+      background: var(--surface-solid);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-md);
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+    .input-shell:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .prefix {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em;
+      color: var(--accent); padding-right: 8px; border-right: 1px solid var(--border); white-space: nowrap;
+    }
+    .input-shell input {
+      flex: 1; min-width: 110px; border: 0; outline: 0; background: transparent;
+      color: var(--text); font-family: var(--font-mono); font-size: 0.9rem; padding: 6px 2px;
+    }
+
+    .quick-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .chip-label { font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+      font-family: var(--font-mono); font-size: 0.69rem; padding: 3px 9px; border-radius: 999px;
+      cursor: pointer; transition: all var(--ease);
+    }
+    .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); }
+    .history-wrap { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+
+    /* Buttons & Inputs */
+    button { font-family: var(--font-sans); }
+    .btn {
+      border: 1px solid transparent; border-radius: var(--r-md);
+      padding: 8px 13px; font-size: 0.79rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: transform 120ms ease, filter 120ms ease;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-ink); }
+    html[data-theme="rainbow"] .btn-primary {
+      background: linear-gradient(90deg, #ff3cac, #ffb703, #00f5a0, #00bbf9);
+      background-size: 200% 100%; animation: rainbowFlow 6s ease infinite; color: #0b061d;
+    }
+    .btn-accent { background: linear-gradient(135deg, #10b981, #06b6d4); color: #041d1e; }
+    .btn-secondary { background: var(--surface-soft); border-color: var(--border); color: var(--text); }
+    .btn-danger {
+      background: color-mix(in srgb, var(--err) 15%, transparent);
+      border-color: color-mix(in srgb, var(--err) 45%, transparent); color: var(--err);
+    }
+    .btn-ghost {
+      background: transparent; color: var(--accent); border: 0;
+      padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-mini {
+      background: var(--surface-soft); border: 1px solid var(--border); color: var(--text);
+      padding: 4px 9px; border-radius: var(--r-sm); font-size: 0.71rem; font-weight: 650;
+      cursor: pointer; white-space: nowrap; transition: border-color var(--ease);
+    }
+    .btn-mini:hover:not(:disabled) { border-color: var(--accent); }
+
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field label { font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+    .field input[type="text"], .field input[type="password"], .field input[type="number"],
+    .field select, .field textarea {
+      width: 100%; background: var(--surface-solid); border: 1px solid var(--border);
+      color: var(--text); border-radius: var(--r-sm); padding: 7px 9px;
+      font-size: 0.8rem; outline: none; font-family: inherit; transition: border-color var(--ease);
+    }
+    .field textarea { font-family: var(--font-mono); resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+
+    /* Sticky Compact Tab Bar */
+    .tabbar {
+      position: sticky; top: 6px; z-index: 40;
+      padding: 4px; display: flex; align-items: center; gap: 4px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .tabbar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-size: 0.76rem; font-weight: 750; padding: 6px 12px; border-radius: 10px;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+      transition: all var(--ease);
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface-soft); }
+    .tab-btn.active {
+      color: var(--accent-ink); background: var(--accent);
+    }
+    html[data-theme="rainbow"] .tab-btn.active {
+      background: linear-gradient(90deg, #ff3cac, #ffb703, #00f5a0, #00bbf9); color: #0e0720;
+    }
+    .tab-count {
+      font-family: var(--font-mono); font-size: 0.65rem; padding: 1px 5px;
+      border-radius: 999px; background: rgba(0, 0, 0, 0.2);
+    }
+    html[data-theme="light"] .tab-btn:not(.active) .tab-count { background: rgba(15, 23, 42, 0.1); }
+    .kbd {
+      margin-left: auto; font-family: var(--font-mono); font-size: 0.67rem;
+      color: var(--muted); padding: 0 6px; white-space: nowrap;
+    }
+
+    /* Tab Panels & Grids */
+    .tab-panel { display: none; flex-direction: column; gap: 10px; }
+    .tab-panel.active { display: flex; }
+
+    .card { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .card h2, .card h3 { margin: 0; font-size: 0.9rem; font-weight: 780; }
+    .hint { margin: 1px 0 0; font-size: 0.71rem; color: var(--muted); }
+    .row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .grid-ov-top { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 10px; }
+    .grid-ov-bot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .align-end { align-items: end; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+      border-radius: 999px; font-size: 0.69rem; font-weight: 750;
+      background: var(--surface-soft); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 48%, transparent); }
+    .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 48%, transparent); }
+    .badge.err { color: var(--err); border-color: color-mix(in srgb, var(--err) 48%, transparent); }
+
+    /* KPI Strip */
+    .kpi-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .kpi {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 8px 10px; min-width: 0;
+    }
+    .kpi .k { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); display: block; }
+    .kpi .v { font-size: 0.84rem; font-weight: 760; display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Hero KV Matrix */
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 7px; }
+    .kv-item {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: 6px 9px; min-width: 0;
+      cursor: pointer; transition: border-color var(--ease);
+    }
+    .kv-item:hover { border-color: var(--accent); }
+    .kv-item .k { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: block; }
+    .kv-item .v { font-size: 0.79rem; font-weight: 680; display: block; margin-top: 1px; word-break: break-word; }
+
+    .kv-list { display: flex; flex-direction: column; }
+    .kv-row {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 4.5px 0; border-bottom: 1px solid var(--border); font-size: 0.78rem;
+    }
+    .kv-row:last-child { border-bottom: 0; }
+    .kv-row .k { color: var(--muted); flex-shrink: 0; }
+    .kv-row .v { font-weight: 650; text-align: right; word-break: break-word; }
+
+    /* Signals & Score Meter */
+    .signals { display: flex; flex-wrap: wrap; gap: 5px; }
+    .sig {
+      padding: 2.5px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 750;
+      background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .sig.yes { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 48%, transparent); }
+    .sig.no { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 42%, transparent); }
+
+    .meter-track {
+      height: 8px; border-radius: 999px; background: var(--surface-soft);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .meter-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 360ms ease; background: var(--ok); }
+
+    /* Compact World Radar */
+    .map-frame {
+      position: relative; border-radius: var(--r-md); overflow: hidden;
+      background: var(--surface-solid); border: 1px solid var(--border);
+      height: 205px; width: 100%;
+    }
+    .map-frame svg { width: 100%; height: 100%; display: block; }
+    .map-hud {
+      position: absolute; left: 8px; right: 8px; bottom: 7px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 0.67rem; pointer-events: none;
+    }
+    .map-tag {
+      padding: 2.5px 8px; border-radius: 999px; font-family: var(--font-mono);
+      background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+      border: 1px solid var(--border); pointer-events: auto;
+    }
+    .pulse-ring { animation: ripple 2.1s ease-out infinite; }
+
+    /* Banner */
+    .banner {
+      padding: 8px 12px; border-radius: var(--r-md);
+      border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
+      background: color-mix(in srgb, var(--warn) 12%, var(--surface));
+      font-size: 0.77rem;
+    }
+
+    /* Tables (Index, Attributes, DNS, Subnets) */
+    .table-wrap {
+      overflow: auto; max-height: 390px;
+      border: 1px solid var(--border); border-radius: var(--r-md);
+      background: var(--surface-solid);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    thead th {
+      position: sticky; top: 0; z-index: 2; text-align: left;
+      padding: 7px 9px; font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--muted); background: var(--surface-solid);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { color: var(--accent); }
+    tbody td {
+      padding: 6px 9px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+      vertical-align: top; word-break: break-word;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--surface-soft); }
+    td.copyable { cursor: pointer; }
+    td.copyable:hover { color: var(--accent); }
+
+    /* Bit Visualizer */
+    .bit-legend { display: flex; gap: 12px; font-size: 0.7rem; color: var(--muted); }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+    .bit-grid {
+      display: flex; flex-wrap: wrap; gap: 4px; padding: 10px;
+      background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--r-md);
+      font-family: var(--font-mono); font-size: 0.72rem;
+    }
+    .bit-group {
+      display: inline-flex; padding: 2px 4px; border-radius: 5px;
+      background: var(--surface-soft); border: 1px solid var(--border); gap: 1px;
+    }
+    .b-n { color: var(--accent); font-weight: 700; }
+    .b-h { color: var(--host-bit); font-weight: 700; }
+
+    .slider-row {
+      display: flex; align-items: center; gap: 10px; padding: 6px 10px;
+      border-radius: var(--r-sm); background: var(--surface-soft); border: 1px solid var(--border);
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+    /* Latency Waterfall */
+    .wf-row {
+      display: grid; grid-template-columns: 122px 1fr 64px 56px; gap: 8px; align-items: center;
+      font-size: 0.74rem; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    }
+    .wf-row:last-child { border-bottom: 0; }
+    .wf-bar-bg { height: 7px; background: var(--surface-soft); border-radius: 999px; overflow: hidden; }
+    .wf-bar { height: 100%; border-radius: 999px; background: var(--accent); min-width: 3px; }
+    .wf-bar.fail { background: var(--err); }
+    .wf-bar.skip { background: var(--muted); opacity: 0.45; }
+
+    /* AI Narrative */
+    .ai-output {
+      background: var(--surface-solid); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 14px 18px; font-size: 0.88rem; line-height: 1.66;
+      min-height: 165px; max-height: 360px; overflow-y: auto;
+    }
+    .ai-output.empty {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      color: var(--muted); min-height: 120px;
+    }
+    .ai-output p { margin: 0 0 10px; }
+    .ai-output p:last-child { margin-bottom: 0; }
+    .ai-output .w-head { color: var(--accent); font-weight: 850; }
+    .cursor::after { content: "▍"; margin-left: 2px; color: var(--accent); animation: pulse 0.9s infinite; }
+
+    /* CLI Box & JSON Pre */
+    .cli-box {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: var(--r-sm); background: var(--surface-solid); border: 1px dashed var(--border);
+    }
+    .cli-box code { background: transparent; padding: 0; color: var(--accent); font-size: 0.72rem; overflow-x: auto; white-space: nowrap; }
+    .json-pre {
+      margin: 0; max-height: 410px; overflow: auto; padding: 12px;
+      border-radius: var(--r-md); background: var(--surface-solid); border: 1px solid var(--border);
+      font-size: 0.74rem; line-height: 1.48;
+    }
+
+    .link-pill {
+      text-decoration: none; font-size: 0.69rem; font-weight: 700; color: var(--accent);
+      padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .progress-bg { height: 7px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width 200ms ease; }
+    .diff-diff td { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; max-width: 360px;
+      padding: 9px 14px; border-radius: var(--r-md); background: var(--surface-solid);
+      border: 1px solid var(--accent); box-shadow: var(--shadow);
+      font-size: 0.78rem; font-weight: 650; opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: all var(--ease); z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1080px) {
+      .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-ov-top, .grid-ov-bot { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .search-row { grid-template-columns: 1fr 1fr; }
+      .search-row .input-shell { grid-column: span 2; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kbd, .history-wrap { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <main class="shell">
+    <!-- Slim Top Header -->
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4" ry="9" />
+            <path d="M3 12h18M5.2 7.5h13.6M5.2 16.5h13.6" />
+          </svg>
+        </div>
+        <div>
+          <h1>IP INFORMATION WIZARD</h1>
+          <p>Deep Network Indexing · Geo / DNS / FCrDNS / BGP / RDAP / BigInt CIDR · Gemini AI Console</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="pill" id="keyPill"><span class="dot"></span><span id="keyPillText">Key Needed</span></div>
+        <div class="pill ready"><span class="dot"></span><span id="indexCountPill">0 Indexed</span></div>
+        <div class="theme-switch" role="group" aria-label="Theme mode">
+          <button type="button" class="theme-btn" data-theme-set="light">Light</button>
+          <button type="button" class="theme-btn" data-theme-set="dark">Dark</button>
+          <button type="button" class="theme-btn" data-theme-set="rainbow">Rainbow</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Compact Search Strip -->
+    <section class="search-strip glass">
+      <form id="lookupForm" class="search-row" autocomplete="off">
+        <div class="input-shell">
+          <label for="ipInput" class="sr-only">IP address, domain, or URL</label>
+          <span class="prefix">IP / HOST</span>
+          <input id="ipInput" type="text" placeholder="Enter IPv4, IPv6, domain, or URL (e.g. 1.1.1.1, 2606:4700:4700::1111, cloudflare.com)" spellcheck="false" required />
+          <button type="button" class="btn-ghost" id="myIpBtn">Use My IP</button>
+        </div>
+        <button type="submit" class="btn btn-primary" id="searchBtn">Inspect</button>
+        <button type="button" class="btn btn-secondary" id="refreshBtn" title="Bypass cache and re-query all live sources">Refresh</button>
+        <button type="button" class="btn btn-accent" id="forceAiBtn" title="Fresh lookup + jump to Gemini AI Dossier & stream 400-word analysis">Force AI</button>
+      </form>
+      <div class="quick-row">
+        <span class="chip-label">Quick:</span>
+        <button type="button" class="chip" data-ip="1.1.1.1">1.1.1.1</button>
+        <button type="button" class="chip" data-ip="8.8.8.8">8.8.8.8</button>
+        <button type="button" class="chip" data-ip="9.9.9.9">9.9.9.9</button>
+        <button type="button" class="chip" data-ip="2606:4700:4700::1111">IPv6 Edge</button>
+        <button type="button" class="chip" data-ip="100.64.0.1">CGNAT</button>
+        <button type="button" class="chip" data-ip="192.168.1.1">RFC1918</button>
+        <button type="button" class="chip" data-ip="cloudflare.com">cloudflare.com</button>
+        <div class="history-wrap" id="historyWrap"></div>
+      </div>
+    </section>
+
+    <!-- Sticky Normal-Screen Tab Navigation -->
+    <nav class="tabbar glass" role="tablist" aria-label="Workspace sections">
+      <button type="button" class="tab-btn active" data-tab="overview" role="tab">Overview</button>
+      <button type="button" class="tab-btn" data-tab="attributes" role="tab">Deep Inspection <span class="tab-count" id="attrTabCount">0</span></button>
+      <button type="button" class="tab-btn" data-tab="subnet" role="tab">Subnet &amp; Binary</button>
+      <button type="button" class="tab-btn" data-tab="ai" role="tab">Gemini AI</button>
+      <button type="button" class="tab-btn" data-tab="index" role="tab">Index &amp; Batch <span class="tab-count" id="idxTabCount">0</span></button>
+      <button type="button" class="tab-btn" data-tab="node" role="tab">Force-Reply &amp; Health</button>
+      <button type="button" class="tab-btn" data-tab="json" role="tab">Raw JSON</button>
+      <span class="kbd">Keys: / Search · 1-7 Tabs</span>
+    </nav>
+
+    <!-- Discrepancy Banner (global) -->
+    <div id="discrepancyBanner" class="banner hidden" role="status"></div>
+
+    <!-- ======================= TAB 1: OVERVIEW ======================= -->
+    <section class="tab-panel active" id="tab-overview">
+      <div class="kpi-strip">
+        <div class="kpi"><span class="k">Target IP</span><span class="v mono" id="kpiIp">—</span></div>
+        <div class="kpi"><span class="k">ASN / Prefix</span><span class="v mono" id="kpiAsn">—</span></div>
+        <div class="kpi"><span class="k">Location</span><span class="v" id="kpiLoc">—</span></div>
+        <div class="kpi"><span class="k">Network Role</span><span class="v" id="kpiRole">Idle</span></div>
+        <div class="kpi"><span class="k">FCrDNS / RPKI</span><span class="v mono" id="kpiVerify">—</span></div>
+        <div class="kpi"><span class="k">Exposure Index</span><span class="v mono" id="kpiScore">—</span></div>
+      </div>
+
+      <div class="grid-ov-top">
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h2 id="heroTitle">Ready for Network Indexing</h2>
+              <p class="hint" id="heroSub">Click a target above or press <strong>Use My IP</strong> to run multi-source Geo, DoH DNS, FCrDNS, RIPEstat BGP &amp; RDAP inspection.</p>
+            </div>
+            <div class="row-actions">
+              <span class="badge" id="classBadge">Idle</span>
+              <button type="button" class="btn-mini" id="pinOriginBtn" title="Use current coordinates as map origin for distance/bearing">Set Origin</button>
+              <button type="button" class="btn-mini" id="exportAttrCsvBtn">CSV Index</button>
+              <button type="button" class="btn-mini" id="exportJsonBtn">.json</button>
+            </div>
+          </div>
+          <div class="kv-grid" id="identityGrid"></div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h3>World Radar &amp; Geodesic Link</h3>
+              <p class="hint" id="radarHint">Approximate IP region (never street-level GPS).</p>
+            </div>
+            <div class="row-actions">
+              <a id="osmLink" class="link-pill hidden" target="_blank" rel="noopener noreferrer">Map ↗</a>
+              <a id="rdapLink" class="link-pill hidden" target="_blank" rel="noopener noreferrer">RDAP ↗</a>
+            </div>
+          </div>
+          <div class="map-frame">
+            <svg id="worldSvg" viewBox="0 0 1000 500" role="img" aria-label="World coordinate radar map">
+              <g stroke="var(--grid-line)" stroke-width="1">
+                <line x1="0" y1="125" x2="1000" y2="125" />
+                <line x1="0" y1="250" x2="1000" y2="250" stroke-dasharray="4 4" />
+                <line x1="0" y1="375" x2="1000" y2="375" />
+                <line x1="250" y1="0" x2="250" y2="500" />
+                <line x1="500" y1="0" x2="500" y2="500" stroke-dasharray="4 4" />
+                <line x1="750" y1="0" x2="750" y2="500" />
+              </g>
+              <g fill="var(--map-land)" stroke="var(--map-stroke)" stroke-width="1.2" stroke-linejoin="round">
+                <path d="M55,75 L125,52 L215,58 L280,92 L315,120 L292,155 L268,162 L248,185 L224,205 L205,222 L195,212 L175,180 L145,172 L120,145 L88,125 L52,115 Z" />
+                <path d="M210,210 L236,225 L258,248 L244,256 L220,235 Z" />
+                <path d="M320,38 L398,32 L420,62 L382,92 L338,85 Z" />
+                <path d="M256,250 L298,258 L348,288 L368,326 L345,368 L312,418 L292,452 L280,446 L278,395 L268,350 L248,300 Z" />
+                <path d="M466,84 L515,72 L568,78 L586,105 L566,136 L544,142 L528,160 L500,152 L482,162 L468,148 L475,118 Z" />
+                <path d="M462,108 L476,104 L478,126 L464,128 Z" />
+                <path d="M458,176 L515,168 L568,178 L594,218 L616,240 L598,290 L574,344 L548,376 L525,366 L508,320 L488,278 L460,256 L444,215 Z" />
+                <path d="M610,305 L622,308 L618,342 L606,338 Z" />
+                <path d="M566,76 L678,52 L820,58 L928,84 L916,120 L868,136 L856,168 L822,198 L792,226 L770,248 L748,244 L735,212 L704,228 L688,200 L656,188 L628,210 L592,204 L574,175 L566,142 L584,112 Z" />
+                <path d="M876,136 L892,130 L896,158 L878,166 Z" />
+                <path d="M776,260 L824,264 L858,278 L848,288 L798,280 L772,270 Z" />
+                <path d="M808,318 L868,310 L908,334 L916,374 L886,406 L838,396 L802,366 Z" />
+                <path d="M936,410 L952,398 L958,412 L942,430 Z" />
+              </g>
+              <path id="mapArc" class="hidden" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 4" opacity="0.85" />
+              <g id="mapOriginGroup" class="hidden">
+                <circle id="mapOriginDot" cx="0" cy="0" r="4.5" fill="var(--ok)" stroke="var(--surface-solid)" stroke-width="1.5" />
+              </g>
+              <g id="mapPinGroup" class="hidden">
+                <circle id="mapPinPulse" class="pulse-ring" cx="500" cy="250" r="5" fill="none" stroke="var(--accent)" stroke-width="2" />
+                <line id="mapCrossH" x1="0" y1="250" x2="1000" y2="250" stroke="var(--accent)" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.45" />
+                <line id="mapCrossV" x1="500" y1="0" x2="500" y2="500" stroke="var(--accent)" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.45" />
+                <circle id="mapPinDot" cx="500" cy="250" r="5.5" fill="var(--accent)" stroke="var(--surface-solid)" stroke-width="2" />
+              </g>
+            </svg>
+            <div class="map-hud">
+              <span class="map-tag" id="mapCoordsTag">No coords</span>
+              <span class="map-tag" id="mapDistTag">Awaiting lookup</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-ov-bot">
+        <article class="card glass">
+          <div class="card-head"><h3>Geolocation &amp; Locale</h3><span class="badge" id="ccBadge">—</span></div>
+          <div class="kv-list" id="geoList"></div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head"><h3>Routing, Signals &amp; BGP</h3><span class="badge" id="bgpBadge">—</span></div>
+          <div class="signals" id="signalsRow"></div>
+          <div class="kv-list" id="netList"></div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head"><h3>Exposure Heuristic &amp; Factors</h3><span class="badge" id="scoreBadge">—</span></div>
+          <div class="meter-track"><div class="meter-fill" id="scoreBar"></div></div>
+          <p class="hint">Transparent composite indicator derived purely from observable public flags (not a threat verdict).</p>
+          <div class="kv-list" id="scoreFactors"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 2: DEEP INSPECTION ======================= -->
+    <section class="tab-panel" id="tab-attributes">
+      <article class="card glass">
+        <div class="card-head">
+          <div>
+            <h2>Indexed Network Attribute Ledger</h2>
+            <p class="hint">Click any value cell to copy. Filter by keyword or category across all aggregated providers.</p>
+          </div>
+          <div class="row-actions">
+            <input id="attrSearch" type="text" placeholder="Filter attributes..." style="width:190px;background:var(--surface-solid);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:5px 9px;font-size:0.76rem;" />
+            <button type="button" class="btn-mini" id="exportAttrCsvBtn2">Export CSV</button>
+          </div>
+        </div>
+        <div class="quick-row" id="attrCats">
+          <button type="button" class="chip active" data-cat="All">All</button>
+          <button type="button" class="chip" data-cat="Identity & DNS">Identity &amp; DNS</button>
+          <button type="button" class="chip" data-cat="Routing & BGP">Routing &amp; BGP</button>
+          <button type="button" class="chip" data-cat="Geo & Locale">Geo &amp; Locale</button>
+          <button type="button" class="chip" data-cat="Registry / RDAP">Registry / RDAP</button>
+          <button type="button" class="chip" data-cat="Security & Risk">Security &amp; Risk</button>
+          <button type="button" class="chip" data-cat="Math & Protocol">Math &amp; Protocol</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Category</th><th>Attribute</th><th>Value (click to copy)</th><th>Source</th><th>Confidence</th></tr>
+            </thead>
+            <tbody id="attrTableBody">
+              <tr><td colspan="5" class="muted">Run an IP inspection to populate the indexed attribute ledger.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="grid-2">
+        <article class="card glass">
+          <div class="card-head">
+            <h3>Live DNS-over-HTTPS Records &amp; FCrDNS</h3>
+            <span class="badge" id="dnsBadge">Standby</span>
+          </div>
+          <div class="table-wrap" style="max-height:240px;">
+            <table>
+              <thead><tr><th>Type</th><th>Name</th><th>TTL</th><th>Data (click to copy)</th></tr></thead>
+              <tbody id="dnsTableBody">
+                <tr><td colspan="4" class="muted">No DNS query executed yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head">
+            <h3>RIPEstat BGP &amp; RDAP Registration Entities</h3>
+            <span class="badge" id="rdapBadge">Standby</span>
+          </div>
+          <div class="kv-list" id="bgpDetailList"></div>
+          <div id="rdapEntitiesList" class="kv-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 3: SUBNET & BINARY ======================= -->
+    <section class="tab-panel" id="tab-subnet">
+      <div class="grid-2">
+        <article class="card glass">
+          <div class="card-head">
+            <h3>BigInt CIDR Calculator &amp; Wildcard Mask</h3>
+            <span class="badge" id="verBadge">IP</span>
+          </div>
+          <div class="slider-row">
+            <label for="cidrSlider" class="mono" style="font-size:0.78rem;font-weight:800;">Prefix /<span id="cidrVal">24</span></label>
+            <input id="cidrSlider" type="range" min="0" max="32" value="24" />
+            <select id="splitSelect" style="width:94px;background:var(--surface-solid);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 6px;font-size:0.73rem;">
+              <option value="2">Split ÷2</option>
+              <option value="4" selected>Split ÷4</option>
+              <option value="8">Split ÷8</option>
+              <option value="16">Split ÷16</option>
+            </select>
+          </div>
+          <div class="kv-list" id="mathList"></div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head">
+            <h3>Protocol Scope &amp; Cross-Family Mapping</h3>
+            <span class="badge" id="rfcBadge">IANA Scope</span>
+          </div>
+          <div class="kv-list" id="scopeList"></div>
+          <div class="card-head" style="margin-top:4px;"><h3>Subnet Splitter Preview</h3><span class="badge" id="splitBadge">Child Blocks</span></div>
+          <div class="table-wrap" style="max-height:175px;">
+            <table>
+              <thead><tr><th>#</th><th>Child CIDR</th><th>First</th><th>Last / End</th></tr></thead>
+              <tbody id="splitTableBody"><tr><td colspan="4" class="muted">Inspect an IP to calculate child subnets.</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <article class="card glass">
+        <div class="card-head">
+          <h3>Color-Coded Binary Bit Map</h3>
+          <div class="bit-legend">
+            <span><span class="swatch" style="background:var(--accent);"></span>Network Prefix Bits</span>
+            <span><span class="swatch" style="background:var(--host-bit);"></span>Host Interface Bits</span>
+          </div>
+        </div>
+        <div class="bit-grid" id="bitGrid"><span class="muted">Run an IP inspection to render binary bit boundaries.</span></div>
+      </article>
+    </section>
+
+    <!-- ======================= TAB 4: GEMINI AI ======================= -->
+    <section class="tab-panel" id="tab-ai">
+      <div class="grid-2" style="grid-template-columns: 0.92fr 1.28fr;">
+        <article class="card glass">
+          <div class="card-head">
+            <h3>Gemini API Key &amp; Engine</h3>
+            <span class="badge" id="geminiBadge">Standby</span>
+          </div>
+          <div class="field">
+            <label for="geminiKey">Enter Gemini API Key (session-only; never exported)</label>
+            <div style="display:flex;gap:5px;">
+              <input id="geminiKey" type="password" placeholder="Paste Gemini API key" autocomplete="off" spellcheck="false" />
+              <button type="button" class="btn-mini" id="toggleKeyBtn">Show</button>
+              <button type="button" class="btn-mini" id="clearKeyBtn">Clear</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="geminiModel">Up-to-Date Model</label>
+            <select id="geminiModel">
+              <option value="gemini-helium" selected>Gemini Helium — Default (gemini-helium)</option>
+              <option value="gemini-4-hydrogen">Gemini 4 Hydrogen — Workhorse (gemini-4-hydrogen)</option>
+              <option value="gemini-4-neon">Gemini 4 Neon — Frontier Reasoning (gemini-4-neon)</option>
+              <option value="gemini-4-carbon">Gemini 4 Carbon — Deepest (gemini-4-carbon)</option>
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash (gemini-3.8-flash)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="geminiTone">Tone / Ideology</label>
+              <select id="geminiTone">
+                <option value="analyst" selected>Network Architect</option>
+                <option value="editorial">Editorial Essay</option>
+                <option value="soc">SOC Posture Brief</option>
+                <option value="philosopher">Network Philosopher</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="thinkingLevel">Thinking Level</label>
+              <select id="thinkingLevel">
+                <option value="auto" selected>Auto</option>
+                <option value="minimal">Minimal</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="apiMode">REST Endpoint</label>
+            <select id="apiMode">
+              <option value="interactions" selected>Interactions API (v1beta/interactions)</option>
+              <option value="generateContent">Legacy generateContent SSE</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn btn-secondary" id="testKeyBtn">Test Key</button>
+            <button type="button" class="btn btn-primary" id="generateAiBtn">Stream 400w AI</button>
+          </div>
+          <div class="row-actions" style="justify-content:space-between;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.71rem;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="rememberKey" />
+              <span>Keep in tab <code>sessionStorage</code></span>
+            </label>
+            <button type="button" class="btn-mini hidden" id="stopStreamBtn">Stop</button>
+          </div>
+          <p class="hint">Requests go straight from your browser to Google's API with <code>store: false</code>. Use locally with your own key only.</p>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h3>400-Word Narrative — Who · What · Where · Why · How · When</h3>
+              <p class="hint">Grounded in DNS, FCrDNS, BGP, RIPEstat, RDAP, Geo &amp; CIDR telemetry.</p>
+            </div>
+            <div class="row-actions">
+              <span class="badge" id="wordBadge">0 / 400 words</span>
+              <button type="button" class="btn-mini" id="copyAiBtn">Copy</button>
+              <button type="button" class="btn-mini" id="downloadAiMdBtn">.md</button>
+            </div>
+          </div>
+          <div id="aiOutput" class="ai-output empty">
+            Inspect an IP and enter your Gemini API key, then click <strong>Stream 400w AI</strong> or <strong>Force AI</strong>.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 5: INDEX & BATCH ======================= -->
+    <section class="tab-panel" id="tab-index">
+      <div class="grid-2" style="grid-template-columns: 1.35fr 0.85fr;">
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h2>Persistent IP Index Database</h2>
+              <p class="hint">Auto-saved locally (max 100 entries). Click headers to sort, click IP to reopen.</p>
+            </div>
+            <div class="row-actions">
+              <input id="indexFilter" type="text" placeholder="Filter index..." style="width:130px;background:var(--surface-solid);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:4px 8px;font-size:0.74rem;" />
+              <button type="button" class="btn-mini" id="exportIdxCsvBtn">CSV</button>
+              <button type="button" class="btn-mini" id="exportIdxJsonBtn">JSON</button>
+              <button type="button" class="btn-mini" id="importIdxBtn">Import</button>
+              <input id="importFile" type="file" accept=".json,application/json" class="hidden" />
+              <button type="button" class="btn-mini" id="clearIdxBtn">Clear</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:270px;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="ip">IP</th>
+                  <th class="sortable" data-sort="asn">ASN</th>
+                  <th class="sortable" data-sort="country">Country</th>
+                  <th class="sortable" data-sort="classification">Role</th>
+                  <th class="sortable" data-sort="score">Exp</th>
+                  <th>Act</th>
+                </tr>
+              </thead>
+              <tbody id="indexTableBody"><tr><td colspan="6" class="muted">No indexed IPs yet.</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head">
+            <h3>Batch Multi-IP Scanner (Max 25)</h3>
+            <span class="badge" id="batchBadge">Idle</span>
+          </div>
+          <div class="field">
+            <label for="batchInput">Paste IPs / domains (newline, comma, or space separated)</label>
+            <textarea id="batchInput" rows="4" placeholder="1.1.1.1&#10;8.8.8.8&#10;9.9.9.9&#10;cloudflare.com"></textarea>
+          </div>
+          <div class="progress-bg"><div class="progress-fill" id="batchProgress"></div></div>
+          <div class="row-actions" style="justify-content:space-between;">
+            <span class="hint" id="batchStatus">Deduplicated &amp; politely throttled (350ms gap).</span>
+            <div class="row-actions">
+              <button type="button" class="btn-mini hidden" id="cancelBatchBtn">Stop</button>
+              <button type="button" class="btn btn-primary" id="runBatchBtn" style="padding:6px 12px;font-size:0.76rem;">Scan Batch</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card glass">
+        <div class="card-head">
+          <h3>Side-by-Side Indexed IP Comparison</h3>
+          <div class="row-actions">
+            <select id="cmpA" style="width:165px;background:var(--surface-solid);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:4px 8px;font-size:0.74rem;"></select>
+            <span class="muted mono">vs</span>
+            <select id="cmpB" style="width:165px;background:var(--surface-solid);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:4px 8px;font-size:0.74rem;"></select>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:220px;">
+          <table>
+            <thead><tr><th>Attribute</th><th id="cmpHeadA">IP A</th><th id="cmpHeadB">IP B</th></tr></thead>
+            <tbody id="cmpBody"><tr><td colspan="3" class="muted">Index at least 2 IPs to compare attributes side-by-side.</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ======================= TAB 6: FORCE-REPLY & HEALTH ======================= -->
+    <section class="tab-panel" id="tab-node">
+      <div class="grid-2">
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h2>Wildcard Port &amp; Force-Reply Node</h2>
+              <p class="hint">Syncs JSON across open browser tabs via <code>BroadcastChannel</code> (never includes API keys). Use the generated Python command for real OS TCP binding.</p>
+            </div>
+            <span class="badge" id="nodeBadge">Stopped</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="bindHost">Bind Host / Wildcard</label>
+              <input id="bindHost" type="text" value="0.0.0.0" list="hostPresets" spellcheck="false" />
+              <datalist id="hostPresets">
+                <option value="0.0.0.0">IPv4 Wildcard (all interfaces)</option>
+                <option value="::">IPv6 Dual-Stack Wildcard</option>
+                <option value="127.0.0.1">Localhost IPv4</option>
+                <option value="::1">Localhost IPv6</option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="bindPort">Port (0 = OS Auto-Assign)</label>
+              <input id="bindPort" type="number" min="0" max="65535" value="0" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <button type="button" class="btn btn-secondary" id="probeBtn">Allocate</button>
+            <button type="button" class="btn btn-primary" id="bindNodeBtn">Bind &amp; Reply</button>
+            <button type="button" class="btn btn-danger" id="stopNodeBtn">Stop Node</button>
+          </div>
+          <div class="grid-2">
+            <div class="kpi"><span class="k">Target Bind</span><span class="v mono" id="nodeBindVal">Inactive</span></div>
+            <div class="kpi"><span class="k">Replies Broadcast</span><span class="v mono" id="nodeRepliesVal">0</span></div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-mini" id="pingNodeBtn">Send Force-Reply Ping</button>
+            <button type="button" class="btn-mini" id="openReplyBtn">Preview Reply JSON</button>
+            <button type="button" class="btn-mini" id="copyPyBtn">Copy Python Socket Cmd</button>
+          </div>
+          <div class="cli-box"><code id="pyCmd">Click "Bind &amp; Reply" to generate a real OS wildcard socket command.</code></div>
+        </article>
+
+        <article class="card glass">
+          <div class="card-head">
+            <div>
+              <h2>Provider Health &amp; HTTPS API Waterfall</h2>
+              <p class="hint">Measured browser HTTPS fetch RTT (not target ICMP ping). Graceful fallback on CORS/limits.</p>
+            </div>
+            <span class="badge" id="cacheBadge">—</span>
+          </div>
+          <div id="waterfallList"><p class="hint">Inspect an IP to measure live multi-provider latency and health.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 7: RAW JSON ======================= -->
+    <section class="tab-panel" id="tab-json">
+      <article class="card glass">
+        <div class="card-head">
+          <h2>Unified IP Dossier JSON Inspector</h2>
+          <div class="row-actions">
+            <button type="button" class="btn-mini" id="copyJsonBtn">Copy JSON</button>
+            <button type="button" class="btn-mini" id="exportJsonBtn2">Download .json</button>
+          </div>
+        </div>
+        <pre id="rawJson" class="json-pre mono">{}</pre>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const THEME_KEY = "ipwiz.v3.theme";
+      const HIST_KEY = "ipwiz.v3.history";
+      const INDEX_KEY = "ipwiz.v3.index";
+      const SESSION_API_KEY = "ipwiz.v3.gemini_key";
+      const CACHE_TTL_MS = 300_000;
+      const CHANNEL_NAME = "ip-info-wizard-v3-force-reply";
+      const MAX_INDEX = 100;
+
+      const TONE_MAP = {
+        analyst: "Authoritative, lucid senior network architect briefing.",
+        editorial: "Vivid, literary tech-journalism capturing the human and geopolitical meaning of the infrastructure.",
+        soc: "Concise, signal-dense security operations and routing-posture assessment.",
+        philosopher: "Thoughtful exploration of network ideology—sovereignty, centralization, anonymity, and routing power."
+      };
+
+      const state = {
+        cache: new Map(),
+        dossier: null,
+        attributes: [],
+        activeCat: "All",
+        index: [],
+        sortCol: "timestamp",
+        sortDir: -1,
+        origin: null,
+        aiText: "",
+        aiMeta: null,
+        streamAbort: null,
+        batchAbort: false,
+        nodeActive: false,
+        nodeHost: "0.0.0.0",
+        nodePort: 5050,
+        nodeReplies: 0,
+        channel: typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL_NAME) : null
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+      const show = (v, fb = "—") => (v === null || v === undefined || v === "" ? fb : String(v));
+      const first = (...vals) => vals.find((v) => v !== null && v !== undefined && v !== "") ?? null;
+
+      let toastTimer = null;
+      function toast(msg, ms = 2900) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+      }
+
+      function copyText(val, label = "Copied") {
+        if (!val || val === "—") return;
+        navigator.clipboard?.writeText(String(val)).then(() => toast(`${label}: ${String(val).slice(0, 48)}`));
+      }
+
+      function csvCell(v) {
+        let s = String(v ?? "");
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replaceAll('"', '""')}"`;
+      }
+
+      function downloadBlob(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      // -------------------------------------------------------------------
+      // 1. Themes & Tabs & Keyboard Shortcuts
+      // -------------------------------------------------------------------
+      function setTheme(theme) {
+        const t = ["light", "dark", "rainbow"].includes(theme) ? theme : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        localStorage.setItem(THEME_KEY, t);
+        document.querySelectorAll("[data-theme-set]").forEach((b) => b.classList.toggle("active", b.dataset.themeSet === t));
+      }
+      document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+        setTheme(b.dataset.themeSet);
+        toast(`${b.textContent} mode active`);
+      }));
+      setTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+      const TAB_ORDER = ["overview", "attributes", "subnet", "ai", "index", "node", "json"];
+      function setTab(name) {
+        if (!TAB_ORDER.includes(name)) return;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+      }
+      document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+      document.addEventListener("keydown", (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+          if (e.key === "Escape") document.activeElement.blur();
+          return;
+        }
+        if (e.key === "/") { e.preventDefault(); $("ipInput").focus(); $("ipInput").select(); }
+        else if (e.key >= "1" && e.key <= "7") setTab(TAB_ORDER[Number(e.key) - 1]);
+      });
+
+      // -------------------------------------------------------------------
+      // 2. Session API Key & History
+      // -------------------------------------------------------------------
+      function refreshKeyPill() {
+        const ok = Boolean($("geminiKey").value.trim());
+        $("keyPill").classList.toggle("ready", ok);
+        $("keyPillText").textContent = ok ? "Key Ready" : "Key Needed";
+      }
+      const savedKey = sessionStorage.getItem(SESSION_API_KEY);
+      if (savedKey) { $("geminiKey").value = savedKey; $("rememberKey").checked = true; }
+      refreshKeyPill();
+
+      $("geminiKey").addEventListener("input", () => {
+        if ($("rememberKey").checked) sessionStorage.setItem(SESSION_API_KEY, $("geminiKey").value.trim());
+        refreshKeyPill();
+      });
+      $("rememberKey").addEventListener("change", () => {
+        if ($("rememberKey").checked) sessionStorage.setItem(SESSION_API_KEY, $("geminiKey").value.trim());
+        else sessionStorage.removeItem(SESSION_API_KEY);
+      });
+      $("toggleKeyBtn").addEventListener("click", () => {
+        const inp = $("geminiKey");
+        const reveal = inp.type === "password";
+        inp.type = reveal ? "text" : "password";
+        $("toggleKeyBtn").textContent = reveal ? "Hide" : "Show";
+      });
+      $("clearKeyBtn").addEventListener("click", () => {
+        $("geminiKey").value = "";
+        sessionStorage.removeItem(SESSION_API_KEY);
+        refreshKeyPill();
+        toast("API key cleared from memory.");
+      });
+
+      function loadHistory() {
+        try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { return []; }
+      }
+      function pushHistory(ip) {
+        const next = [ip, ...loadHistory().filter((x) => x !== ip)].slice(0, 4);
+        localStorage.setItem(HIST_KEY, JSON.stringify(next));
+        renderHistory();
+      }
+      function renderHistory() {
+        const items = loadHistory();
+        const wrap = $("historyWrap");
+        if (!items.length) { wrap.innerHTML = ""; return; }
+        wrap.innerHTML = `<span class="chip-label">Recent:</span>` +
+          items.map((ip) => `<button type="button" class="chip" data-ip="${esc(ip)}">${esc(ip)}</button>`).join("");
+        wrap.querySelectorAll("[data-ip]").forEach((b) => b.addEventListener("click", () => {
+          $("ipInput").value = b.dataset.ip;
+          runLookup(b.dataset.ip, false);
+        }));
+      }
+
+      // -------------------------------------------------------------------
+      // 3. BigInt IPv4 / IPv6 Parser, IANA RFC Scope Matcher & Math Engine
+      // -------------------------------------------------------------------
+      function parseIPv4(str) {
+        const parts = str.split(".");
+        if (parts.length !== 4) return null;
+        const octets = [];
+        for (const p of parts) {
+          if (!/^\d{1,3}$/.test(p) || (p.length > 1 && p.startsWith("0"))) return null;
+          const n = Number(p);
+          if (n < 0 || n > 255) return null;
+          octets.push(n);
+        }
+        return octets;
+      }
+
+      function expandIPv6(str) {
+        let s = str.toLowerCase().split("%")[0];
+        if (!/^[0-9a-f:.]+$/.test(s)) return null;
+        if (s.includes(".")) {
+          const i = s.lastIndexOf(":");
+          if (i === -1) return null;
+          const v4 = parseIPv4(s.slice(i + 1));
+          if (!v4) return null;
+          s = `${s.slice(0, i)}:${((v4[0] << 8) | v4[1]).toString(16)}:${((v4[2] << 8) | v4[3]).toString(16)}`;
+        }
+        const halves = s.split("::");
+        if (halves.length > 2) return null;
+        let groups = [];
+        if (halves.length === 2) {
+          const L = halves[0] ? halves[0].split(":") : [];
+          const R = halves[1] ? halves[1].split(":") : [];
+          const miss = 8 - (L.length + R.length);
+          if (miss < 1) return null;
+          groups = [...L, ...Array(miss).fill("0"), ...R];
+        } else {
+          groups = s.split(":");
+          if (groups.length !== 8) return null;
+        }
+        if (groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+        return groups.map((g) => g.padStart(4, "0"));
+      }
+
+      function compressIPv6(groups) {
+        const s = groups.map((g) => g.replace(/^0+/, "") || "0");
+        let bS = -1, bL = 0, cS = -1, cL = 0;
+        for (let i = 0; i < 8; i++) {
+          if (s[i] === "0") {
+            if (cS === -1) { cS = i; cL = 1; } else cL++;
+            if (cL > bL) { bS = cS; bL = cL; }
+          } else { cS = -1; cL = 0; }
+        }
+        if (bL < 2) return s.join(":");
+        return `${s.slice(0, bS).join(":")}::${s.slice(bS + bL).join(":")}`;
+      }
+
+      const bigToV4 = (n) => [24n, 16n, 8n, 0n].map((s) => Number((n >> s) & 255n)).join(".");
+      function bigToV6(n) {
+        const g = [];
+        for (let i = 7n; i >= 0n; i--) g.push(((n >> (i * 16n)) & 0xffffn).toString(16).padStart(4, "0"));
+        return compressIPv6(g);
+      }
+
+      function parseIp(raw) {
+        const v4 = parseIPv4(raw);
+        if (v4) {
+          const intVal = BigInt(v4[0]) * 16777216n + BigInt(v4[1]) * 65536n + BigInt(v4[2]) * 256n + BigInt(v4[3]);
+          return { version: 4, octets: v4, intVal, compressed: v4.join("."), exploded: v4.join(".") };
+        }
+        const v6 = expandIPv6(raw);
+        if (v6) {
+          const intVal = BigInt("0x" + v6.join(""));
+          return { version: 6, groups: v6, intVal, compressed: compressIPv6(v6), exploded: v6.join(":") };
+        }
+        return null;
+      }
+
+      function inPrefix(val, cidrBase, prefix, version) {
+        const base = parseIp(cidrBase);
+        const shift = BigInt(version === 4 ? 32 : 128) - BigInt(prefix);
+        return (val >> shift) === (base.intVal >> shift);
+      }
+
+      const RFC_V4 = [
+        ["0.0.0.0", 8, "This Network (Current)", "RFC 1122 / RFC 791", false],
+        ["10.0.0.0", 8, "Private-Use (Class A)", "RFC 1918", false],
+        ["100.64.0.0", 10, "Shared Address Space (CGNAT)", "RFC 6598", false],
+        ["127.0.0.0", 8, "Loopback", "RFC 1122", false],
+        ["169.254.0.0", 16, "Link-Local (APIPA)", "RFC 3927", false],
+        ["172.16.0.0", 12, "Private-Use (Class B)", "RFC 1918", false],
+        ["192.0.0.0", 24, "IETF Protocol Assignments", "RFC 6890", false],
+        ["192.0.2.0", 24, "Documentation (TEST-NET-1)", "RFC 5737", false],
+        ["192.88.99.0", 24, "Deprecated 6to4 Relay Anycast", "RFC 7526", false],
+        ["192.168.0.0", 16, "Private-Use (Class C)", "RFC 1918", false],
+        ["198.18.0.0", 15, "Benchmarking Interconnect", "RFC 2544", false],
+        ["198.51.100.0", 24, "Documentation (TEST-NET-2)", "RFC 5737", false],
+        ["203.0.113.0", 24, "Documentation (TEST-NET-3)", "RFC 5737", false],
+        ["224.0.0.0", 4, "Multicast", "RFC 5771", false],
+        ["255.255.255.255", 32, "Limited Broadcast", "RFC 919", false],
+        ["240.0.0.0", 4, "Reserved for Future Use", "RFC 1112", false]
+      ];
+
+      const RFC_V6 = [
+        ["::", 128, "Unspecified Address", "RFC 4291", false],
+        ["::1", 128, "Loopback", "RFC 4291", false],
+        ["::ffff:0:0", 96, "IPv4-Mapped IPv6", "RFC 4291", false],
+        ["64:ff9b::", 96, "NAT64 Well-Known Prefix", "RFC 6052", true],
+        ["100::", 64, "Discard-Only Prefix", "RFC 6666", false],
+        ["2001:db8::", 32, "Documentation Prefix", "RFC 3849", false],
+        ["2001:0::", 32, "Teredo Tunneling", "RFC 4380", true],
+        ["2002::", 16, "6to4 Relay Prefix", "RFC 3056", true],
+        ["fc00::", 7, "Unique Local Address (ULA)", "RFC 4193", false],
+        ["fe80::", 10, "Link-Local Unicast", "RFC 4291", false],
+        ["ff00::", 8, "Multicast", "RFC 4291", false],
+        ["2000::", 3, "Global Unicast", "RFC 4291 / IANA", true]
+      ];
+
+      function fmtBigCount(n) {
+        if (n <= 999_999_999_999n) return n.toLocaleString("en-US");
+        const s = n.toString();
+        return `${s[0]}.${s.slice(1, 3)} × 10^${s.length - 1}`;
+      }
+
+      function computeMath(ipStr, customPrefix = null) {
+        const p = parseIp(ipStr);
+        if (!p) return null;
+        const isV4 = p.version === 4;
+        const totalBits = isV4 ? 32 : 128;
+        const prefix = customPrefix !== null ? Math.max(0, Math.min(totalBits, Number(customPrefix))) : (isV4 ? 24 : 64);
+        const shift = BigInt(totalBits - prefix);
+        const maxMask = (1n << BigInt(totalBits)) - 1n;
+        const wildcardInt = (1n << shift) - 1n;
+        const maskInt = maxMask ^ wildcardInt;
+        const netInt = p.intVal & maskInt;
+        const bcastInt = netInt | wildcardInt;
+        const totalAddrs = 1n << shift;
+
+        let usable = totalAddrs, firstHost = netInt, lastHost = bcastInt;
+        if (isV4) {
+          if (prefix <= 30) { usable = totalAddrs - 2n; firstHost = netInt + 1n; lastHost = bcastInt - 1n; }
+          else if (prefix === 31) { usable = 2n; }
+          else { usable = 1n; }
+        }
+
+        const fmt = (v) => (isV4 ? bigToV4(v) : bigToV6(v));
+        const rfcTable = isV4 ? RFC_V4 : RFC_V6;
+        const hit = rfcTable.find(([base, pref]) => inPrefix(p.intVal, base, pref, p.version));
+        const scopeLabel = hit ? hit[2] : (isV4 ? "Global Unicast (Public)" : "IPv6 Reserved / Unassigned");
+        const rfcRef = hit ? hit[3] : (isV4 ? "IANA IPv4 Global Registry" : "IANA IPv6 Registry");
+        const isGlobal = hit ? hit[4] : isV4;
+
+        let flags, binary, hex, octal = null, ptrZone, legacyClass, mappedHint = null, nat64Hint = null, sixToFour = null, embeddedV4 = null;
+        if (isV4) {
+          const [a, b, c, d] = p.octets;
+          binary = p.octets.map((o) => o.toString(2).padStart(8, "0")).join(".");
+          hex = "0x" + p.intVal.toString(16).toUpperCase().padStart(8, "0");
+          octal = p.octets.map((o) => "0" + o.toString(8).padStart(3, "0")).join(".");
+          ptrZone = [...p.octets].reverse().join(".") + ".in-addr.arpa";
+          legacyClass = a < 128 ? "Class A" : a < 192 ? "Class B" : a < 224 ? "Class C" : a < 240 ? "Class D" : "Class E";
+          mappedHint = `::ffff:${a}.${b}.${c}.${d}`;
+          nat64Hint = `64:ff9b::${a}.${b}.${c}.${d}`;
+          const h1 = ((a << 8) | b).toString(16).padStart(4, "0");
+          const h2 = ((c << 8) | d).toString(16).padStart(4, "0");
+          sixToFour = `2002:${h1}:${h2}::`;
+          flags = {
+            is_global: isGlobal,
+            is_private: inPrefix(p.intVal, "10.0.0.0", 8, 4) || inPrefix(p.intVal, "172.16.0.0", 12, 4) || inPrefix(p.intVal, "192.168.0.0", 16, 4),
+            is_cgnat: inPrefix(p.intVal, "100.64.0.0", 10, 4),
+            is_loopback: inPrefix(p.intVal, "127.0.0.0", 8, 4),
+            is_link_local: inPrefix(p.intVal, "169.254.0.0", 16, 4),
+            is_multicast: inPrefix(p.intVal, "224.0.0.0", 4, 4),
+            is_reserved: !isGlobal && !inPrefix(p.intVal, "10.0.0.0", 8, 4) && !inPrefix(p.intVal, "172.16.0.0", 12, 4) && !inPrefix(p.intVal, "192.168.0.0", 16, 4)
+          };
+        } else {
+          const fullHex = p.groups.join("");
+          binary = p.intVal.toString(2).padStart(128, "0").match(/.{16}/g).join(":");
+          hex = "0x" + fullHex.toUpperCase();
+          ptrZone = fullHex.split("").reverse().join(".") + ".ip6.arpa";
+          legacyClass = scopeLabel;
+          if (inPrefix(p.intVal, "::ffff:0:0", 96, 6) || inPrefix(p.intVal, "64:ff9b::", 96, 6)) {
+            embeddedV4 = bigToV4(p.intVal & 0xffffffffn);
+          }
+          flags = {
+            is_global: isGlobal && !inPrefix(p.intVal, "2001:db8::", 32, 6),
+            is_private: inPrefix(p.intVal, "fc00::", 7, 6),
+            is_cgnat: false,
+            is_loopback: p.intVal === 1n,
+            is_link_local: inPrefix(p.intVal, "fe80::", 10, 6),
+            is_multicast: inPrefix(p.intVal, "ff00::", 8, 6),
+            is_reserved: p.intVal === 0n || inPrefix(p.intVal, "2001:db8::", 32, 6)
+          };
+        }
+
+        return {
+          version: p.version,
+          total_bits: totalBits,
+          compressed: p.compressed,
+          exploded: p.exploded,
+          integer: p.intVal.toString(),
+          int_val: p.intVal,
+          net_int: netInt,
+          hex,
+          octal,
+          binary,
+          reverse_pointer: ptrZone,
+          legacy_class: legacyClass,
+          scope_label: scopeLabel,
+          rfc_ref: rfcRef,
+          prefix,
+          cidr_block: `${fmt(netInt)}/${prefix}`,
+          subnet_mask: isV4 ? fmt(maskInt) : `/${prefix}`,
+          wildcard_mask: isV4 ? fmt(wildcardInt) : `Inverse /${prefix}`,
+          network_address: fmt(netInt),
+          first_host: fmt(firstHost),
+          last_host: fmt(lastHost),
+          broadcast: isV4 ? fmt(bcastInt) : `${fmt(bcastInt)} (end)`,
+          total_addresses: fmtBigCount(totalAddrs),
+          usable_hosts: fmtBigCount(usable),
+          mapped_ipv6: mappedHint,
+          nat64_ipv6: nat64Hint,
+          six_to_four: sixToFour,
+          embedded_ipv4: embeddedV4,
+          flags
+        };
+      }
+
+      // -------------------------------------------------------------------
+      // 4. Geodesic Haversine Distance & Bearing
+      // -------------------------------------------------------------------
+      function haversine(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        const km = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+        const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+        const brng = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+        const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+        const compass = dirs[Math.round(brng / 45) % 8];
+        return { km, mi: km * 0.621371, bearing: brng, compass };
+      }
+
+      // -------------------------------------------------------------------
+      // 5. Timed Multi-Provider Fetchers (Geo, DoH DNS, FCrDNS, RIPEstat, RDAP)
+      // -------------------------------------------------------------------
+      async function timedFetchJson(source, url, timeoutMs = 6000, headers = {}) {
+        const t0 = performance.now();
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctl.signal, headers });
+          const ms = Math.round(performance.now() - t0);
+          if (!res.ok) return { source, ok: false, ms, error: `HTTP ${res.status}` };
+          const data = await res.json();
+          return { source, ok: true, ms, data };
+        } catch (err) {
+          const ms = Math.round(performance.now() - t0);
+          return { source, ok: false, ms, error: err.name === "AbortError" ? "Timeout" : (err.message || "Blocked/CORS") };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const DNS_TYPE_MAP = { 1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 12: "PTR", 15: "MX", 16: "TXT", 28: "AAAA", 257: "CAA" };
+      async function queryDoh(name, type) {
+        const r = await timedFetchJson(`dns.google (${type})`, `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`, 4500);
+        if (!r.ok || !Array.isArray(r.data?.Answer)) return [];
+        return r.data.Answer.map((a) => ({
+          type: DNS_TYPE_MAP[a.type] || String(a.type),
+          name: (a.name || name).replace(/\.$/, ""),
+          ttl: a.TTL ?? "—",
+          data: String(a.data || "").replace(/^"|"$/g, "").replace(/\.$/, "")
+        }));
+      }
+
+      async function resolveInput(raw) {
+        let s = String(raw || "").trim();
+        if (!s) throw new Error("Enter an IPv4, IPv6, hostname, or URL.");
+        if (s.includes("://")) { try { s = new URL(s).hostname; } catch { /* ignore */ } }
+        s = s.replace(/^\[|\]$/g, "").replace(/\/.*$/, "");
+        const direct = parseIp(s);
+        if (direct) return { ip: direct.compressed, hostname: null, allIps: [direct.compressed] };
+        if (s.includes(":") && s.split(":").length === 2) {
+          const hostOnly = s.split(":")[0];
+          const maybe = parseIp(hostOnly);
+          if (maybe) return { ip: maybe.compressed, hostname: null, allIps: [maybe.compressed] };
+          s = hostOnly;
+        }
+        const [a, aaaa] = await Promise.all([queryDoh(s, "A"), queryDoh(s, "AAAA")]);
+        const ips = [...a, ...aaaa].map((r) => r.data).filter((x) => parseIp(x));
+        const unique = [...new Set(ips)];
+        if (!unique.length) throw new Error(`Could not resolve "${s}" to an IPv4/IPv6 record.`);
+        return { ip: unique[0], hostname: s, allIps: unique };
+      }
+
+      function extractVcard(vcard, field) {
+        if (!Array.isArray(vcard) || vcard.length < 2) return null;
+        for (const row of vcard[1]) {
+          if (Array.isArray(row) && row.length >= 4 && row[0] === field) {
+            if (typeof row[3] === "string" && row[3].trim()) return row[3].trim();
+            if (Array.isArray(row[3])) {
+              const j = row[3].map((x) => String(x).trim()).filter(Boolean).join(", ");
+              if (j) return j;
+            }
+          }
+        }
+        return null;
+      }
+
+      async function buildDossier(rawInput, force = false) {
+        const target = await resolveInput(rawInput);
+        if (!force && state.cache.has(target.ip)) {
+          const hit = state.cache.get(target.ip);
+          if (Date.now() - hit.at < CACHE_TTL_MS) {
+            const clone = structuredClone(hit.data);
+            clone.query.cached = true;
+            clone.query.original_input = rawInput.trim();
+            if (target.hostname) clone.query.resolved_hostname = target.hostname;
+            clone.query.all_resolved_ips = target.allIps;
+            return clone;
+          }
+        }
+
+        const math = computeMath(target.ip);
+        // Strip BigInt before storing JSON-serializable math snapshot
+        const { int_val, net_int, ...mathJson } = math;
+        const isGlobal = math.flags.is_global;
+        const providers = {};
+        let dnsRecords = [];
+        let ptrHost = null;
+        let fcrdns = { status: "N/A", matched: false, forward_ips: [] };
+        let ripe = { prefix: null, asns: [], holder: null, rir: null, rir_date: null, abuse_contacts: [], visibility_v4: null, visibility_v6: null, first_seen: null, last_seen: null, rpki: null, announced: null };
+        let rdap = null;
+
+        if (isGlobal) {
+          const encIp = encodeURIComponent(target.ip);
+          const dnsHostPromise = target.hostname
+            ? Promise.all(["A", "AAAA", "MX", "NS", "TXT", "CAA"].map((t) => queryDoh(target.hostname, t))).then((arr) => arr.flat())
+            : Promise.resolve([]);
+
+          const [
+            whoR, infR, freeR, coR, knowR, rdapR,
+            ripeNetR, ripeAbuseR, ripeRouteR, ripeRirR,
+            ptrRecs, hostRecs
+          ] = await Promise.all([
+            timedFetchJson("ipwho.is", `https://ipwho.is/${encIp}`),
+            timedFetchJson("ipinfo.io", `https://ipinfo.io/${encIp}/json`),
+            timedFetchJson("freeipapi.com", `https://free.freeipapi.com/api/v1/json/${encIp}`),
+            timedFetchJson("ipapi.co", `https://ipapi.co/${encIp}/json/`),
+            timedFetchJson("knowip.cc", `https://www.knowip.cc/api/ip/${encIp}?lang=en`),
+            timedFetchJson("rdap.org", `https://rdap.org/ip/${encIp}`, 6000, { Accept: "application/rdap+json, application/json" }),
+            timedFetchJson("RIPEstat net", `https://stat.ripe.net/data/network-info/data.json?resource=${encIp}`),
+            timedFetchJson("RIPEstat abuse", `https://stat.ripe.net/data/abuse-contact-finder/data.json?resource=${encIp}`),
+            timedFetchJson("RIPEstat route", `https://stat.ripe.net/data/routing-status/data.json?resource=${encIp}`),
+            timedFetchJson("RIPEstat rir", `https://stat.ripe.net/data/rir/data.json?resource=${encIp}`),
+            queryDoh(math.reverse_pointer, "PTR"),
+            dnsHostPromise
+          ]);
+
+          // Normalize provider success flags
+          if (whoR.ok && whoR.data?.success === false) { whoR.ok = false; whoR.error = whoR.data.message || "Failed"; }
+          if (infR.ok && infR.data?.bogon) { infR.ok = false; infR.error = "Bogon IP"; }
+          if (coR.ok && coR.data?.error) { coR.ok = false; coR.error = coR.data.reason || "Rate limit"; }
+
+          providers.ipwho = whoR;
+          providers.ipinfo = infR;
+          providers.freeipapi = freeR;
+          providers.ipapi_co = coR;
+          providers.knowip = knowR;
+          providers.rdap = rdapR;
+          providers.ripestat_net = ripeNetR;
+          providers.ripestat_abuse = ripeAbuseR;
+          providers.ripestat_route = ripeRouteR;
+          providers.ripestat_rir = ripeRirR;
+
+          dnsRecords = [...ptrRecs, ...hostRecs];
+          ptrHost = ptrRecs[0]?.data || (infR.ok ? infR.data?.hostname : null) || null;
+
+          // FCrDNS Verification (PTR -> forward A/AAAA check)
+          if (ptrHost) {
+            const qType = math.version === 4 ? "A" : "AAAA";
+            const fwd = await queryDoh(ptrHost, qType);
+            const fwdIps = fwd.map((r) => parseIp(r.data)?.compressed).filter(Boolean);
+            const matched = fwdIps.includes(target.ip);
+            fcrdns = { status: matched ? "PASS" : (fwdIps.length ? "MISMATCH" : "NO_FWD"), matched, forward_ips: fwdIps };
+            if (!target.hostname) {
+              const extra = await Promise.all(["MX", "NS", "TXT"].map((t) => queryDoh(ptrHost, t)));
+              dnsRecords.push(...fwd, ...extra.flat());
+            }
+          } else {
+            fcrdns = { status: "NO_PTR", matched: false, forward_ips: [] };
+          }
+
+          // Parse RIPEstat BGP
+          if (ripeNetR.ok) {
+            ripe.prefix = ripeNetR.data?.data?.prefix || null;
+            ripe.asns = ripeNetR.data?.data?.asns || [];
+          }
+          if (ripeAbuseR.ok) {
+            ripe.abuse_contacts = ripeAbuseR.data?.data?.abuse_contacts || [];
+            ripe.rir = ripeAbuseR.data?.data?.authoritative_rir || null;
+          }
+          if (ripeRouteR.ok) {
+            const rd = ripeRouteR.data?.data || {};
+            ripe.visibility_v4 = rd.visibility?.v4 || null;
+            ripe.visibility_v6 = rd.visibility?.v6 || null;
+            ripe.first_seen = rd.first_seen?.time || null;
+            ripe.last_seen = rd.last_seen?.time || null;
+            ripe.announced = Boolean(rd.origins?.length);
+          }
+          if (ripeRirR.ok) {
+            const firstRir = ripeRirR.data?.data?.rirs?.[0];
+            if (firstRir) {
+              ripe.rir = ripe.rir || firstRir.rir || null;
+              ripe.rir_date = firstRir.first_time || null;
+            }
+          }
+
+          // Secondary RIPEstat calls for Prefix Holder & RPKI validation
+          const secondary = [];
+          const primaryAsn = ripe.asns[0];
+          if (ripe.prefix) {
+            secondary.push(
+              timedFetchJson("RIPEstat prefix", `https://stat.ripe.net/data/prefix-overview/data.json?resource=${encodeURIComponent(ripe.prefix)}`)
+                .then((r) => {
+                  providers.ripestat_prefix = r;
+                  if (r.ok) {
+                    const asArr = r.data?.data?.asns || [];
+                    if (asArr[0]?.holder) ripe.holder = asArr[0].holder;
+                    if (ripe.announced === null) ripe.announced = r.data?.data?.announced ?? null;
+                  }
+                })
+            );
+          }
+          if (primaryAsn && ripe.prefix) {
+            secondary.push(
+              timedFetchJson("RIPEstat RPKI", `https://stat.ripe.net/data/rpki-validation/data.json?resource=${encodeURIComponent(primaryAsn)}&prefix=${encodeURIComponent(ripe.prefix)}`)
+                .then((r) => {
+                  providers.ripestat_rpki = r;
+                  if (r.ok) ripe.rpki = r.data?.data?.status || null;
+                })
+            );
+          }
+          if (secondary.length) await Promise.all(secondary);
+
+          // Parse RDAP if CORS permitted
+          if (rdapR.ok) {
+            const raw = rdapR.data;
+            rdap = {
+              handle: raw.handle || null,
+              name: raw.name || null,
+              type: raw.type || null,
+              country: raw.country || null,
+              status: raw.status || [],
+              start_address: raw.startAddress || null,
+              end_address: raw.endAddress || null,
+              parent_handle: raw.parentHandle || null,
+              port43_whois: raw.port43 || null,
+              cidrs: (raw.cidr0_cidrs || []).map((c) => (c.v4prefix || c.v6prefix) !== undefined && c.length !== undefined ? `${c.v4prefix || c.v6prefix}/${c.length}` : null).filter(Boolean),
+              events: (raw.events || []).filter((e) => e.eventAction).map((e) => ({ action: e.eventAction, date: e.eventDate })),
+              entities: (raw.entities || []).slice(0, 8).map((ent) => ({
+                handle: ent.handle || null,
+                roles: ent.roles || [],
+                name: extractVcard(ent.vcardArray, "fn"),
+                email: extractVcard(ent.vcardArray, "email"),
+                phone: extractVcard(ent.vcardArray, "tel"),
+                address: extractVcard(ent.vcardArray, "adr")
+              }))
+            };
+          }
+        } else {
+          // Local / special-use IP: check local DoH PTR only
+          const ptrRecs = await queryDoh(math.reverse_pointer, "PTR");
+          dnsRecords = ptrRecs;
+          ptrHost = ptrRecs[0]?.data || null;
+          fcrdns = { status: "LOCAL", matched: false, forward_ips: [] };
+          for (const label of ["ipwho.is", "ipinfo.io", "freeipapi.com", "ipapi.co", "knowip.cc", "rdap.org", "RIPEstat"]) {
+            providers[label] = { source: label, ok: false, ms: 0, error: "Skipped (non-global IP)", skip: true };
+          }
+        }
+
+        const w = providers.ipwho?.ok ? providers.ipwho.data : {};
+        const inf = providers.ipinfo?.ok ? providers.ipinfo.data : {};
+        const f = providers.freeipapi?.ok ? providers.freeipapi.data : {};
+        const co = providers.ipapi_co?.ok ? providers.ipapi_co.data : {};
+        const kApi = providers.knowip?.ok ? (providers.knowip.data?.sources?.["ip-api.com"] || {}) : {};
+        const wConn = w.connection || {};
+        const wTz = w.timezone || {};
+
+        let infLat = null, infLon = null;
+        if (typeof inf.loc === "string" && inf.loc.includes(",")) {
+          const [la, lo] = inf.loc.split(",");
+          if (!Number.isNaN(Number(la)) && !Number.isNaN(Number(lo))) { infLat = Number(la); infLon = Number(lo); }
+        }
+        let infAsn = null, infOrg = inf.org || null;
+        if (typeof infOrg === "string" && infOrg.startsWith("AS")) {
+          const sp = infOrg.indexOf(" ");
+          if (sp > 0) { infAsn = infOrg.slice(0, sp); infOrg = infOrg.slice(sp + 1); }
+        }
+
+        const asn = first(
+          ripe.asns[0] ? `AS${ripe.asns[0]}` : null,
+          wConn.asn ? `AS${wConn.asn}` : null,
+          co.asn || null,
+          infAsn,
+          typeof kApi.as === "string" ? kApi.as.split(" ")[0] : null
+        );
+        const lat = first(w.latitude, f.latitude, infLat, co.latitude, kApi.lat);
+        const lon = first(w.longitude, f.longitude, infLon, co.longitude, kApi.lon);
+
+        const proxyFlag = first(typeof f.isProxy === "boolean" ? f.isProxy : null, typeof kApi.proxy === "boolean" ? kApi.proxy : null);
+        const hostingFlag = typeof kApi.hosting === "boolean" ? kApi.hosting : null;
+        const mobileFlag = typeof kApi.mobile === "boolean" ? kApi.mobile : null;
+        const anycastFlag = typeof inf.anycast === "boolean" ? inf.anycast : null;
+
+        let classification = math.scope_label;
+        if (isGlobal) {
+          if (anycastFlag) classification = "Anycast Edge Network";
+          else if (hostingFlag) classification = "Datacenter / Hosting / Cloud";
+          else if (mobileFlag) classification = "Cellular / Mobile Carrier";
+          else if (proxyFlag) classification = "Proxy / VPN / Relay Exit";
+          else classification = "ISP / Eyeball / Transit";
+        }
+
+        // Cross-source discrepancy detection
+        const discrepancies = [];
+        const ccMap = { "ipwho.is": w.country_code, "ipinfo.io": inf.country, "freeipapi": f.countryCode, "ipapi.co": co.country_code, "knowip": kApi.countryCode, "rdap": rdap?.country };
+        const ccArr = Object.entries(ccMap).filter(([, v]) => typeof v === "string" && v.trim());
+        const ccMismatch = new Set(ccArr.map(([, v]) => v.toUpperCase())).size > 1;
+        if (ccMismatch) discrepancies.push(`Country mismatch: ${ccArr.map(([s, v]) => `${s}=${v.toUpperCase()}`).join(", ")}`);
+
+        const cityMap = { "ipwho.is": w.city, "ipinfo.io": inf.city, "freeipapi": f.cityName, "ipapi.co": co.city, "knowip": kApi.city };
+        const cityArr = Object.entries(cityMap).filter(([, v]) => typeof v === "string" && v.trim());
+        const cityMismatch = new Set(cityArr.map(([, v]) => v.trim().toLowerCase())).size > 1;
+        if (cityMismatch) discrepancies.push(`City variance: ${cityArr.map(([s, v]) => `${s}=${v}`).join(", ")}`);
+
+        // Transparent Composite Exposure Heuristic (0-100)
+        const factors = [];
+        let score = 0;
+        if (!isGlobal) {
+          score = 5;
+          factors.push({ label: "Non-global / RFC special-use", pts: "+5" });
+        } else {
+          score = 15;
+          factors.push({ label: "Globally routable baseline", pts: "+15" });
+          if (proxyFlag) { score += 30; factors.push({ label: "Proxy / VPN / Relay signal", pts: "+30" }); }
+          if (hostingFlag) { score += 18; factors.push({ label: "Hosting / Datacenter infrastructure", pts: "+18" }); }
+          if (mobileFlag) { score += 8; factors.push({ label: "Mobile / CGNAT shared pool", pts: "+8" }); }
+          if (ccMismatch) { score += 14; factors.push({ label: "Cross-provider country mismatch", pts: "+14" }); }
+          if (cityMismatch) { score += 6; factors.push({ label: "City-level geo divergence", pts: "+6" }); }
+          if (fcrdns.status === "NO_PTR") { score += 8; factors.push({ label: "No reverse DNS (PTR) record", pts: "+8" }); }
+          if (fcrdns.status === "MISMATCH") { score += 14; factors.push({ label: "FCrDNS forward/reverse mismatch", pts: "+14" }); }
+          if (fcrdns.matched) { score = Math.max(0, score - 8); factors.push({ label: "Verified FCrDNS alignment", pts: "-8" }); }
+          if (ripe.rpki === "invalid") { score += 22; factors.push({ label: "RPKI route origin INVALID", pts: "+22" }); }
+          if (ripe.rpki === "valid") { score = Math.max(0, score - 10); factors.push({ label: "RPKI route origin VALID", pts: "-10" }); }
+        }
+        score = Math.max(0, Math.min(100, score));
+        const scoreTier = score >= 65 ? "Elevated" : score >= 35 ? "Moderate" : "Low";
+
+        // Distance from pinned origin
+        let originLink = null;
+        if (state.origin && lat !== null && lon !== null) {
+          originLink = haversine(state.origin.lat, state.origin.lon, Number(lat), Number(lon));
+        }
+
+        const dossier = {
+          query: {
+            original_input: rawInput.trim(),
+            ip: target.ip,
+            resolved_hostname: target.hostname,
+            all_resolved_ips: target.allIps,
+            reverse_dns: ptrHost,
+            queried_at: new Date().toISOString(),
+            cached: false
+          },
+          location: {
+            continent: first(w.continent, f.continent),
+            continent_code: first(w.continent_code, f.continentCode, co.continent_code),
+            country: first(w.country, f.countryName, co.country_name, kApi.country),
+            country_code: first(w.country_code, inf.country, f.countryCode, co.country_code, kApi.countryCode),
+            region: first(w.region, f.regionName, inf.region, co.region, kApi.region),
+            city: first(w.city, f.cityName, inf.city, co.city, kApi.city),
+            postal: first(w.postal, f.zipCode, inf.postal, co.postal, kApi.postal),
+            latitude: lat,
+            longitude: lon,
+            timezone: first(wTz.id, f.timeZone, inf.timezone, co.timezone, kApi.timezone),
+            timezone_abbr: wTz.abbr || null,
+            utc_offset: first(wTz.utc, co.utc_offset),
+            currency: first(w.currency?.code, co.currency, f.currencies?.[0]),
+            calling_code: first(w.calling_code, co.country_calling_code),
+            flag_emoji: w.flag?.emoji || null,
+            osm_url: lat !== null && lon !== null ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=10/${lat}/${lon}` : null,
+            origin_link: originLink
+          },
+          network: {
+            classification,
+            asn,
+            as_holder: first(ripe.holder, kApi.as, wConn.isp, co.org),
+            isp: first(wConn.isp, kApi.isp, infOrg, co.org),
+            org: first(wConn.org, kApi.org, infOrg, co.org, rdap?.name),
+            domain: first(wConn.domain, providers.knowip?.data?.sources?.["ipwho.is"]?.connection?.domain),
+            bgp_prefix: ripe.prefix,
+            announced: ripe.announced,
+            rir: first(ripe.rir, rdap?.handle ? "RIR (via RDAP)" : null),
+            rir_date: ripe.rir_date,
+            rpki: ripe.rpki,
+            visibility_v4: ripe.visibility_v4,
+            visibility_v6: ripe.visibility_v6,
+            first_seen: ripe.first_seen,
+            last_seen: ripe.last_seen,
+            abuse_contacts: ripe.abuse_contacts,
+            signals: {
+              anycast: anycastFlag,
+              proxy_or_vpn: proxyFlag,
+              hosting: hostingFlag,
+              mobile: mobileFlag,
+              is_eu: typeof w.is_eu === "boolean" ? w.is_eu : (typeof co.in_eu === "boolean" ? co.in_eu : null)
+            }
+          },
+          dns: { records: dnsRecords, fcrdns },
+          rdap,
+          rdap_url: `https://rdap.org/ip/${encodeURIComponent(target.ip)}`,
+          exposure: { score, tier: scoreTier, factors, cc_mismatch: ccMismatch, city_mismatch: cityMismatch },
+          mathematics: mathJson,
+          discrepancies,
+          providers: Object.fromEntries(Object.entries(providers).map(([k, v]) => [k, { source: v.source, ok: v.ok, ms: v.ms, error: v.error || null, skip: Boolean(v.skip) }])),
+          raw_sources: Object.fromEntries(Object.entries(providers).filter(([, v]) => v.ok).map(([k, v]) => [k, v.data]))
+        };
+
+        state.cache.set(target.ip, { at: Date.now(), data: dossier });
+        return dossier;
+      }
+
+      // -------------------------------------------------------------------
+      // 6. Build 70+ Structured Attribute Ledger
+      // -------------------------------------------------------------------
+      function buildAttributeLedger(d) {
+        const rows = [];
+        const add = (cat, key, value, source, conf = "High") => {
+          rows.push({ cat, key, value: show(value), source, conf });
+        };
+        const { query: q, location: loc, network: net, dns, rdap, exposure: ex, mathematics: m } = d;
+
+        // Identity & DNS
+        add("Identity & DNS", "Original Input", q.original_input, "User");
+        add("Identity & DNS", "Canonical IP", q.ip, "BigInt Parser");
+        add("Identity & DNS", "IP Version", `IPv${m.version} (${m.total_bits}-bit)`, "BigInt Parser");
+        add("Identity & DNS", "Resolved Hostname", q.resolved_hostname, "dns.google DoH");
+        add("Identity & DNS", "All Resolved IPs", (q.all_resolved_ips || []).join(", "), "dns.google DoH");
+        add("Identity & DNS", "Reverse DNS (PTR)", q.reverse_dns, "dns.google DoH");
+        add("Identity & DNS", "FCrDNS Verification", dns.fcrdns.status, "DoH Cross-Check", dns.fcrdns.matched ? "Verified" : "Observed");
+        add("Identity & DNS", "FCrDNS Forward IPs", (dns.fcrdns.forward_ips || []).join(", "), "dns.google DoH");
+        add("Identity & DNS", "MX Records", dns.records.filter((r) => r.type === "MX").map((r) => r.data).join("; ") || null, "dns.google DoH");
+        add("Identity & DNS", "NS Records", dns.records.filter((r) => r.type === "NS").map((r) => r.data).join("; ") || null, "dns.google DoH");
+        add("Identity & DNS", "TXT Records", dns.records.filter((r) => r.type === "TXT").slice(0, 3).map((r) => r.data).join(" | ") || null, "dns.google DoH");
+        add("Identity & DNS", "CAA Records", dns.records.filter((r) => r.type === "CAA").map((r) => r.data).join("; ") || null, "dns.google DoH");
+        add("Identity & DNS", "Total DNS Records Returned", dns.records.length, "dns.google DoH");
+        add("Identity & DNS", "Queried Timestamp (UTC)", q.queried_at, "System Clock");
+        add("Identity & DNS", "Cache Status", q.cached ? "TTL Cache Hit (300s)" : "Fresh Live Query", "Local Cache");
+
+        // Routing & BGP
+        add("Routing & BGP", "Network Classification", net.classification, "Consensus");
+        add("Routing & BGP", "Autonomous System (ASN)", net.asn, "RIPEstat / Geo", "High");
+        add("Routing & BGP", "AS Holder / Name", net.as_holder, "RIPEstat / Geo");
+        add("Routing & BGP", "Announced BGP Prefix", net.bgp_prefix, "RIPEstat");
+        add("Routing & BGP", "BGP Announced", net.announced === null ? null : (net.announced ? "Yes" : "No"), "RIPEstat");
+        add("Routing & BGP", "RPKI Origin Validation", net.rpki ? net.rpki.toUpperCase() : null, "RIPEstat RPKI", net.rpki === "valid" ? "Verified" : "Observed");
+        add("Routing & BGP", "Authoritative RIR", net.rir, "RIPEstat");
+        add("Routing & BGP", "RIR First Seen", net.rir_date, "RIPEstat");
+        add("Routing & BGP", "ISP / Carrier", net.isp, "Geo Consensus", "Medium");
+        add("Routing & BGP", "Organization", net.org, "Geo / RDAP", "Medium");
+        add("Routing & BGP", "Network Domain", net.domain, "ipwho.is / knowip");
+        add("Routing & BGP", "RIS IPv4 Visibility", net.visibility_v4 ? `${net.visibility_v4.ris_peers_seeing}/${net.visibility_v4.total_ris_peers} peers` : null, "RIPEstat RIS");
+        add("Routing & BGP", "RIS IPv6 Visibility", net.visibility_v6 ? `${net.visibility_v6.ris_peers_seeing}/${net.visibility_v6.total_ris_peers} peers` : null, "RIPEstat RIS");
+        add("Routing & BGP", "Routing First Seen", net.first_seen, "RIPEstat");
+        add("Routing & BGP", "Routing Last Seen", net.last_seen, "RIPEstat");
+        add("Routing & BGP", "Abuse Contacts", (net.abuse_contacts || []).join(", ") || null, "RIPEstat Abuse");
+
+        // Geo & Locale
+        add("Geo & Locale", "Continent", loc.continent, "Geo Consensus", "Medium");
+        add("Geo & Locale", "Continent Code", loc.continent_code, "Geo Consensus", "Medium");
+        add("Geo & Locale", "Country", loc.country, "Geo Consensus", ex.cc_mismatch ? "Discrepancy" : "Medium");
+        add("Geo & Locale", "Country Code (ISO)", loc.country_code, "Geo Consensus", ex.cc_mismatch ? "Discrepancy" : "Medium");
+        add("Geo & Locale", "Region / Province", loc.region, "Geo Consensus", "Approx");
+        add("Geo & Locale", "City", loc.city, "Geo Consensus", ex.city_mismatch ? "Discrepancy" : "Approx");
+        add("Geo & Locale", "Postal / ZIP", loc.postal, "Geo Consensus", "Approx");
+        add("Geo & Locale", "Latitude", loc.latitude, "Geo Consensus", "Approx");
+        add("Geo & Locale", "Longitude", loc.longitude, "Geo Consensus", "Approx");
+        add("Geo & Locale", "IANA Timezone", loc.timezone, "Geo Consensus");
+        add("Geo & Locale", "Timezone Abbreviation", loc.timezone_abbr, "ipwho.is");
+        add("Geo & Locale", "UTC Offset", loc.utc_offset, "ipwho.is / ipapi.co");
+        add("Geo & Locale", "Local Currency", loc.currency, "Geo Consensus");
+        add("Geo & Locale", "Calling Code", loc.calling_code ? `+${String(loc.calling_code).replace(/^\+/, "")}` : null, "Geo Consensus");
+        add("Geo & Locale", "Distance From Origin", loc.origin_link ? `${loc.origin_link.km.toFixed(1)} km (${loc.origin_link.mi.toFixed(1)} mi)` : null, "Haversine");
+        add("Geo & Locale", "Initial Bearing From Origin", loc.origin_link ? `${loc.origin_link.bearing.toFixed(1)}° ${loc.origin_link.compass}` : null, "Haversine");
+
+        // Registry / RDAP
+        add("Registry / RDAP", "RDAP Direct URL", d.rdap_url, "IANA Bootstrap");
+        add("Registry / RDAP", "RDAP Handle", rdap?.handle, "rdap.org");
+        add("Registry / RDAP", "Registry Name", rdap?.name, "rdap.org");
+        add("Registry / RDAP", "Allocation Type", rdap?.type, "rdap.org");
+        add("Registry / RDAP", "RDAP Country", rdap?.country, "rdap.org");
+        add("Registry / RDAP", "RDAP Range Start", rdap?.start_address, "rdap.org");
+        add("Registry / RDAP", "RDAP Range End", rdap?.end_address, "rdap.org");
+        add("Registry / RDAP", "RDAP CIDR Blocks", rdap?.cidrs?.join(", "), "rdap.org");
+        add("Registry / RDAP", "RDAP Status", rdap?.status?.join(", "), "rdap.org");
+        add("Registry / RDAP", "RDAP Parent Handle", rdap?.parent_handle, "rdap.org");
+        add("Registry / RDAP", "Port-43 WHOIS Server", rdap?.port43_whois, "rdap.org");
+        add("Registry / RDAP", "Registered Date", rdap?.events?.find((e) => e.action === "registration")?.date, "rdap.org");
+        add("Registry / RDAP", "Last Modified Date", rdap?.events?.find((e) => e.action === "last changed")?.date, "rdap.org");
+
+        // Security & Risk
+        add("Security & Risk", "Composite Exposure Score", `${ex.score} / 100 (${ex.tier})`, "Heuristic");
+        add("Security & Risk", "Anycast Edge Flag", net.signals.anycast === null ? null : (net.signals.anycast ? "YES" : "NO"), "ipinfo.io");
+        add("Security & Risk", "Proxy / VPN Signal", net.signals.proxy_or_vpn === null ? null : (net.signals.proxy_or_vpn ? "YES" : "NO"), "freeipapi / knowip");
+        add("Security & Risk", "Hosting / Datacenter Flag", net.signals.hosting === null ? null : (net.signals.hosting ? "YES" : "NO"), "ip-api (knowip)");
+        add("Security & Risk", "Mobile / Carrier Flag", net.signals.mobile === null ? null : (net.signals.mobile ? "YES" : "NO"), "ip-api (knowip)");
+        add("Security & Risk", "EU Member (GDPR Region)", net.signals.is_eu === null ? null : (net.signals.is_eu ? "YES" : "NO"), "ipwho.is / ipapi.co");
+        add("Security & Risk", "Country Consensus", ex.cc_mismatch ? "MISMATCH" : "AGREED", "Cross-Check");
+        add("Security & Risk", "City Consensus", ex.city_mismatch ? "VARIANCE" : "AGREED", "Cross-Check");
+
+        // Math & Protocol
+        add("Math & Protocol", "Compressed Notation", m.compressed, "Local BigInt", "Exact");
+        add("Math & Protocol", "Exploded Notation", m.exploded, "Local BigInt", "Exact");
+        add("Math & Protocol", "Decimal Integer", m.integer, "Local BigInt", "Exact");
+        add("Math & Protocol", "Hexadecimal", m.hex, "Local BigInt", "Exact");
+        add("Math & Protocol", "Octal (IPv4)", m.octal, "Local BigInt", "Exact");
+        add("Math & Protocol", "RFC / Scope Label", m.scope_label, "IANA Registry", "Exact");
+        add("Math & Protocol", "RFC Reference", m.rfc_ref, "IANA Registry", "Exact");
+        add("Math & Protocol", "Legacy Class", m.legacy_class, "Local BigInt", "Exact");
+        add("Math & Protocol", "Assumed CIDR Block", m.cidr_block, "Local BigInt", "Exact");
+        add("Math & Protocol", "Subnet Mask", m.subnet_mask, "Local BigInt", "Exact");
+        add("Math & Protocol", "ACL Wildcard Mask", m.wildcard_mask, "Local BigInt", "Exact");
+        add("Math & Protocol", "Network / Start Address", m.network_address, "Local BigInt", "Exact");
+        add("Math & Protocol", "First Usable Host", m.first_host, "Local BigInt", "Exact");
+        add("Math & Protocol", "Last Usable Host", m.last_host, "Local BigInt", "Exact");
+        add("Math & Protocol", "Broadcast / End", m.broadcast, "Local BigInt", "Exact");
+        add("Math & Protocol", "Total Addresses in Block", m.total_addresses, "Local BigInt", "Exact");
+        add("Math & Protocol", "Usable Hosts in Block", m.usable_hosts, "Local BigInt", "Exact");
+        add("Math & Protocol", "PTR Reverse Zone", m.reverse_pointer, "Local BigInt", "Exact");
+        add("Math & Protocol", "Global Routable", m.flags.is_global ? "Yes" : "No", "IANA Registry", "Exact");
+        add("Math & Protocol", "Private / RFC1918 / ULA", m.flags.is_private ? "Yes" : "No", "IANA Registry", "Exact");
+        add("Math & Protocol", "CGNAT (100.64.0.0/10)", m.flags.is_cgnat ? "Yes" : "No", "RFC 6598", "Exact");
+        add("Math & Protocol", "IPv4-Mapped IPv6", m.mapped_ipv6, "RFC 4291", "Exact");
+        add("Math & Protocol", "NAT64 Representation", m.nat64_ipv6, "RFC 6052", "Exact");
+        add("Math & Protocol", "6to4 Prefix Hint", m.six_to_four, "RFC 3056", "Exact");
+        add("Math & Protocol", "Embedded IPv4", m.embedded_ipv4, "RFC 4291/6052", "Exact");
+
+        return rows;
+      }
+
+      // -------------------------------------------------------------------
+      // 7. Render UI Across All Tabs
+      // -------------------------------------------------------------------
+      const kvItem = (k, v, mono = false) =>
+        `<div class="kv-item" data-copy="${esc(show(v, ""))}"><span class="k">${esc(k)}</span><span class="v ${mono ? "mono" : ""}">${esc(show(v))}</span></div>`;
+      const kvRow = (k, v, mono = false) =>
+        `<div class="kv-row"><span class="k">${esc(k)}</span><span class="v ${mono ? "mono" : ""}">${esc(show(v))}</span></div>`;
+
+      function renderAttributesTable() {
+        const q = $("attrSearch").value.trim().toLowerCase();
+        const cat = state.activeCat;
+        const filtered = state.attributes.filter((r) => {
+          if (cat !== "All" && r.cat !== cat) return false;
+          if (!q) return true;
+          return r.key.toLowerCase().includes(q) || r.value.toLowerCase().includes(q) || r.source.toLowerCase().includes(q);
+        });
+        $("attrTabCount").textContent = String(state.attributes.length);
+        $("attrTableBody").innerHTML = filtered.length
+          ? filtered.map((r) => `
+              <tr>
+                <td><span class="badge">${esc(r.cat)}</span></td>
+                <td><strong>${esc(r.key)}</strong></td>
+                <td class="mono copyable" data-copy="${esc(r.value)}">${esc(r.value)}</td>
+                <td class="muted">${esc(r.source)}</td>
+                <td><span class="badge ${r.conf === "Verified" || r.conf === "Exact" ? "ok" : (r.conf === "Discrepancy" ? "warn" : "")}">${esc(r.conf)}</span></td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="muted">No attributes match your filter.</td></tr>`;
+        $("attrTableBody").querySelectorAll("[data-copy]").forEach((td) => td.addEventListener("click", () => copyText(td.dataset.copy, "Value copied")));
+      }
+
+      document.querySelectorAll("#attrCats [data-cat]").forEach((btn) => btn.addEventListener("click", () => {
+        state.activeCat = btn.dataset.cat;
+        document.querySelectorAll("#attrCats [data-cat]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderAttributesTable();
+      }));
+      $("attrSearch").addEventListener("input", renderAttributesTable);
+
+      function projectCoord(lat, lon) {
+        return [
+          Math.max(0, Math.min(1000, ((Number(lon) + 180) / 360) * 1000)),
+          Math.max(0, Math.min(500, ((90 - Number(lat)) / 180) * 500))
+        ];
+      }
+
+      function updateRadar(d) {
+        const { latitude: lat, longitude: lon, city, country, origin_link } = d.location;
+        const pin = $("mapPinGroup"), arc = $("mapArc"), og = $("mapOriginGroup");
+        if (lat === null || lon === null) {
+          pin.classList.add("hidden"); arc.classList.add("hidden"); og.classList.add("hidden");
+          $("mapCoordsTag").textContent = "No coords";
+          $("mapDistTag").textContent = "Local / unmapped";
+          return;
+        }
+        const [x, y] = projectCoord(lat, lon);
+        $("mapPinDot").setAttribute("cx", x); $("mapPinDot").setAttribute("cy", y);
+        $("mapPinPulse").setAttribute("cx", x); $("mapPinPulse").setAttribute("cy", y);
+        $("mapCrossH").setAttribute("y1", y); $("mapCrossH").setAttribute("y2", y);
+        $("mapCrossV").setAttribute("x1", x); $("mapCrossV").setAttribute("x2", x);
+        pin.classList.remove("hidden");
+        $("mapCoordsTag").textContent = `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`;
+
+        if (state.origin && origin_link) {
+          const [ox, oy] = projectCoord(state.origin.lat, state.origin.lon);
+          $("mapOriginDot").setAttribute("cx", ox); $("mapOriginDot").setAttribute("cy", oy);
+          og.classList.remove("hidden");
+          const mx = (ox + x) / 2;
+          const distPx = Math.hypot(x - ox, y - oy);
+          const my = Math.max(18, (oy + y) / 2 - Math.min(95, distPx * 0.25));
+          arc.setAttribute("d", `M ${ox} ${oy} Q ${mx} ${my} ${x} ${y}`);
+          arc.classList.remove("hidden");
+          $("mapDistTag").textContent = `${origin_link.km.toFixed(0)} km · ${origin_link.compass}`;
+          $("radarHint").textContent = `Origin ${state.origin.label} → ${city || country || "Target"} (${origin_link.mi.toFixed(0)} mi).`;
+        } else {
+          arc.classList.add("hidden"); og.classList.add("hidden");
+          $("mapDistTag").textContent = [city, country].filter(Boolean).join(", ") || "Located";
+          $("radarHint").textContent = "Click 'Set Origin' to draw a geodesic distance arc to future targets.";
+        }
+      }
+
+      function renderSubnetTab(ipStr, prefix = null) {
+        const m = computeMath(ipStr, prefix);
+        if (!m) return;
+        const slider = $("cidrSlider");
+        slider.min = "0";
+        slider.max = String(m.total_bits);
+        slider.value = String(m.prefix);
+        $("cidrVal").textContent = String(m.prefix);
+        $("verBadge").textContent = `IPv${m.version} / ${m.total_bits}-bit`;
+        $("rfcBadge").textContent = m.rfc_ref;
+
+        $("mathList").innerHTML = [
+          kvRow("CIDR Block", m.cidr_block, true),
+          kvRow("Subnet Mask", m.subnet_mask, true),
+          kvRow("ACL Wildcard Mask", m.wildcard_mask, true),
+          kvRow("Network / Start", m.network_address, true),
+          kvRow("First Usable Host", m.first_host, true),
+          kvRow("Last Usable Host", m.last_host, true),
+          kvRow("Broadcast / End", m.broadcast, true),
+          kvRow("Total / Usable", `${m.total_addresses} / ${m.usable_hosts}`, true),
+          kvRow("Integer", m.integer, true),
+          kvRow("Hex / Octal", m.octal ? `${m.hex} · ${m.octal}` : m.hex, true)
+        ].join("");
+
+        $("scopeList").innerHTML = [
+          kvRow("IANA Scope", m.scope_label),
+          kvRow("RFC Reference", m.rfc_ref, true),
+          kvRow("Compressed", m.compressed, true),
+          kvRow("Exploded", m.exploded, true),
+          kvRow("PTR Zone", m.reverse_pointer, true),
+          kvRow("IPv4-Mapped IPv6", m.mapped_ipv6, true),
+          kvRow("NAT64 (RFC 6052)", m.nat64_ipv6, true),
+          kvRow("6to4 Hint", m.six_to_four, true),
+          kvRow("Embedded IPv4", m.embedded_ipv4, true)
+        ].join("");
+
+        // Color-coded Binary Bit Map
+        const bitStr = m.int_val.toString(2).padStart(m.total_bits, "0");
+        const grpSize = m.version === 4 ? 8 : 16;
+        let html = "";
+        for (let i = 0; i < m.total_bits; i += grpSize) {
+          let inner = "";
+          for (let j = 0; j < grpSize; j++) {
+            const idx = i + j;
+            inner += `<span class="${idx < m.prefix ? "b-n" : "b-h"}">${bitStr[idx]}</span>`;
+          }
+          html += `<span class="bit-group">${inner}</span>`;
+        }
+        $("bitGrid").innerHTML = html;
+
+        // Subnet Splitter
+        const parts = Number($("splitSelect").value);
+        const addBits = Math.log2(parts);
+        const childPrefix = m.prefix + addBits;
+        const fmt = (v) => (m.version === 4 ? bigToV4(v) : bigToV6(v));
+        if (childPrefix > m.total_bits) {
+          $("splitBadge").textContent = "Max prefix";
+          $("splitTableBody").innerHTML = `<tr><td colspan="4" class="muted">Cannot split /${m.prefix} into ${parts} smaller blocks.</td></tr>`;
+        } else {
+          const step = 1n << BigInt(m.total_bits - childPrefix);
+          $("splitBadge").textContent = `${parts} × /${childPrefix}`;
+          const rows = [];
+          for (let i = 0; i < parts; i++) {
+            const start = m.net_int + step * BigInt(i);
+            const end = start + step - 1n;
+            rows.push(`<tr><td class="muted">${i + 1}</td><td class="mono"><strong>${fmt(start)}/${childPrefix}</strong></td><td class="mono">${fmt(start)}</td><td class="mono">${fmt(end)}</td></tr>`);
+          }
+          $("splitTableBody").innerHTML = rows.join("");
+        }
+      }
+
+      $("cidrSlider").addEventListener("input", () => { if (state.dossier) renderSubnetTab(state.dossier.query.ip, Number($("cidrSlider").value)); });
+      $("splitSelect").addEventListener("change", () => { if (state.dossier) renderSubnetTab(state.dossier.query.ip, Number($("cidrSlider").value)); });
+
+      function renderWaterfall(d) {
+        const list = Object.values(d.providers);
+        const maxMs = Math.max(120, ...list.map((p) => p.ms || 0));
+        $("cacheBadge").textContent = d.query.cached ? "Cache Hit (300s)" : "Live Pull";
+        $("cacheBadge").className = `badge ${d.query.cached ? "warn" : "ok"}`;
+        $("waterfallList").innerHTML = list.map((p) => {
+          const pct = p.skip ? 0 : Math.min(100, Math.max(3, Math.round(((p.ms || 0) / maxMs) * 100)));
+          return `
+            <div class="wf-row">
+              <strong class="truncate">${esc(p.source)}</strong>
+              <div class="wf-bar-bg"><div class="wf-bar ${p.skip ? "skip" : (p.ok ? "" : "fail")}" style="width:${pct}%;"></div></div>
+              <span class="mono" style="text-align:right;">${p.skip ? "—" : `${p.ms}ms`}</span>
+              <span class="badge ${p.skip ? "" : (p.ok ? "ok" : "err")}" style="justify-content:center;">${p.skip ? "Skip" : (p.ok ? "OK" : "Err")}</span>
+            </div>
+            ${p.error && !p.skip ? `<div class="hint" style="margin:-2px 0 3px 0;">${esc(p.error)}</div>` : ""}`;
+        }).join("");
+      }
+
+      function renderDossier(d) {
+        state.dossier = d;
+        const { query: q, location: loc, network: net, dns, rdap, exposure: ex, mathematics: m } = d;
+
+        // KPI Strip
+        $("kpiIp").textContent = q.ip;
+        $("kpiAsn").textContent = net.asn ? `${net.asn}${net.bgp_prefix ? " · " + net.bgp_prefix : ""}` : m.cidr_block;
+        $("kpiLoc").textContent = [loc.flag_emoji, loc.city || loc.region, loc.country_code].filter(Boolean).join(" ") || "Local / Unmapped";
+        $("kpiRole").textContent = net.classification;
+        $("kpiVerify").textContent = `${dns.fcrdns.status} · ${net.rpki ? net.rpki.toUpperCase() : "N/A"}`;
+        $("kpiScore").textContent = `${ex.score}/100 (${ex.tier})`;
+
+        $("heroTitle").textContent = `${loc.flag_emoji ? loc.flag_emoji + " " : ""}${q.ip}`;
+        $("heroSub").textContent = q.resolved_hostname ? `Resolved from ${q.resolved_hostname} · ${q.queried_at}` : `${q.queried_at}${q.cached ? " (cached)" : " (live)"}`;
+        $("classBadge").textContent = net.classification;
+        $("classBadge").className = "badge ok";
+
+        $("identityGrid").innerHTML = [
+          kvItem("Canonical IP", q.ip, true),
+          kvItem("Reverse DNS (PTR)", q.reverse_dns, true),
+          kvItem("FCrDNS Check", dns.fcrdns.status, true),
+          kvItem("ISP / Carrier", net.isp),
+          kvItem("Organization", net.org),
+          kvItem("ASN", net.asn, true),
+          kvItem("BGP Prefix", net.bgp_prefix, true),
+          kvItem("Authoritative RIR", net.rir),
+          kvItem("RPKI Status", net.rpki ? net.rpki.toUpperCase() : null, true),
+          kvItem("Domain", net.domain, true),
+          kvItem("Abuse Contact", net.abuse_contacts?.[0], true),
+          kvItem("RFC Scope", m.rfc_ref)
+        ].join("");
+        $("identityGrid").querySelectorAll("[data-copy]").forEach((el) => el.addEventListener("click", () => copyText(el.dataset.copy, "Copied")));
+
+        // Links
+        if (loc.osm_url) { $("osmLink").href = loc.osm_url; $("osmLink").classList.remove("hidden"); } else $("osmLink").classList.add("hidden");
+        if (m.flags.is_global) { $("rdapLink").href = d.rdap_url; $("rdapLink").classList.remove("hidden"); } else $("rdapLink").classList.add("hidden");
+        updateRadar(d);
+
+        // Geo Card
+        $("ccBadge").textContent = loc.country_code || "LOCAL";
+        $("geoList").innerHTML = [
+          kvRow("Country", loc.country ? `${loc.country} (${loc.country_code || ""})` : null),
+          kvRow("Region / City", [loc.region, loc.city].filter(Boolean).join(" / ") || null),
+          kvRow("Postal / Coords", loc.latitude !== null ? `${loc.postal || "—"} · ${Number(loc.latitude).toFixed(3)}, ${Number(loc.longitude).toFixed(3)}` : null, true),
+          kvRow("Timezone", loc.timezone ? `${loc.timezone}${loc.utc_offset ? " (" + loc.utc_offset + ")" : ""}` : null),
+          kvRow("Currency / Call", [loc.currency, loc.calling_code ? "+" + String(loc.calling_code).replace(/^\+/, "") : null].filter(Boolean).join(" · ") || null),
+          kvRow("Distance", loc.origin_link ? `${loc.origin_link.km.toFixed(1)} km (${loc.origin_link.compass})` : null, true)
+        ].join("");
+
+        // Signals & BGP Card
+        $("bgpBadge").textContent = net.asn || "No ASN";
+        const s = net.signals;
+        $("signalsRow").innerHTML = Object.entries({
+          Anycast: s.anycast, "Proxy/VPN": s.proxy_or_vpn, Hosting: s.hosting, Mobile: s.mobile, EU: s.is_eu
+        }).map(([k, v]) => v === null || v === undefined ? `<span class="sig">${k}: N/A</span>` : `<span class="sig ${v ? "yes" : "no"}">${k}: ${v ? "YES" : "NO"}</span>`).join("");
+
+        $("netList").innerHTML = [
+          kvRow("BGP Prefix", net.bgp_prefix, true),
+          kvRow("AS Holder", net.as_holder),
+          kvRow("RIS Peers (v4/v6)", [
+            net.visibility_v4 ? `v4 ${net.visibility_v4.ris_peers_seeing}/${net.visibility_v4.total_ris_peers}` : null,
+            net.visibility_v6 ? `v6 ${net.visibility_v6.ris_peers_seeing}/${net.visibility_v6.total_ris_peers}` : null
+          ].filter(Boolean).join(" · ") || null, true),
+          kvRow("Routing Seen", net.first_seen ? net.first_seen.slice(0, 10) : null, true),
+          kvRow("Abuse Contact", net.abuse_contacts?.[0], true)
+        ].join("");
+
+        // Exposure Meter
+        $("scoreBadge").textContent = `${ex.score} / 100 · ${ex.tier}`;
+        $("scoreBadge").className = `badge ${ex.score >= 65 ? "err" : (ex.score >= 35 ? "warn" : "ok")}`;
+        $("scoreBar").style.width = `${ex.score}%`;
+        $("scoreBar").style.background = ex.score >= 65 ? "var(--err)" : (ex.score >= 35 ? "var(--warn)" : "var(--ok)");
+        $("scoreFactors").innerHTML = ex.factors.map((f) => kvRow(f.label, f.pts, true)).join("");
+
+        // Discrepancies Banner
+        const ban = $("discrepancyBanner");
+        if (d.discrepancies.length) {
+          ban.innerHTML = `<strong>Cross-Database Notice:</strong> ${d.discrepancies.map(esc).join(" · ")}`;
+          ban.classList.remove("hidden");
+        } else ban.classList.add("hidden");
+
+        // Deep Inspection Tab
+        state.attributes = buildAttributeLedger(d);
+        renderAttributesTable();
+        $("dnsBadge").textContent = `FCrDNS: ${dns.fcrdns.status} · ${dns.records.length} recs`;
+        $("dnsBadge").className = `badge ${dns.fcrdns.matched ? "ok" : (dns.fcrdns.status === "MISMATCH" ? "err" : "warn")}`;
+        $("dnsTableBody").innerHTML = dns.records.length
+          ? dns.records.map((r) => `<tr><td class="mono"><strong>${esc(r.type)}</strong></td><td class="mono">${esc(r.name)}</td><td class="mono muted">${esc(r.ttl)}</td><td class="mono copyable" data-copy="${esc(r.data)}">${esc(r.data)}</td></tr>`).join("")
+          : `<tr><td colspan="4" class="muted">No DoH records returned.</td></tr>`;
+        $("dnsTableBody").querySelectorAll("[data-copy]").forEach((td) => td.addEventListener("click", () => copyText(td.dataset.copy, "DNS record copied")));
+
+        $("rdapBadge").textContent = rdap?.handle || (providersSafe(d, "rdap") ? "Active" : "Fallback / Link");
+        $("rdapBadge").className = `badge ${rdap ? "ok" : "warn"}`;
+        $("bgpDetailList").innerHTML = [
+          kvRow("RIPEstat Prefix", net.bgp_prefix, true),
+          kvRow("AS Holder", net.as_holder),
+          kvRow("Authoritative RIR", net.rir),
+          kvRow("RIR First Time", net.rir_date, true),
+          kvRow("RDAP Name / Type", rdap ? `${show(rdap.name)} (${show(rdap.type)})` : "CORS limited — click RDAP ↗ on Overview"),
+          kvRow("RDAP Range", rdap?.start_address ? `${rdap.start_address} – ${rdap.end_address}` : null, true),
+          kvRow("RDAP Status", rdap?.status?.join(", ")),
+          kvRow("Abuse Emails", net.abuse_contacts?.join(", "), true)
+        ].join("");
+
+        $("rdapEntitiesList").innerHTML = (rdap?.entities || []).map((e) => `
+          <div class="kv-item">
+            <span class="k">${esc((e.roles || []).join(" · ") || "entity")}</span>
+            <span class="v">${esc(e.name || e.handle || "Unnamed")}</span>
+            ${e.email ? `<span class="hint mono">${esc(e.email)}</span>` : ""}
+          </div>`).join("");
+
+        // Subnet, Waterfall, Raw JSON
+        renderSubnetTab(q.ip, m.prefix);
+        renderWaterfall(d);
+        $("rawJson").textContent = JSON.stringify(d, null, 2);
+
+        // Save into Persistent Index & Sync Force-Reply Node
+        upsertIndex(d);
+        updateNodeUi();
+        if (state.nodeActive) broadcastNode("dossier_updated");
+      }
+
+      const providersSafe = (d, k) => Boolean(d.providers?.[k]?.ok);
+
+      $("pinOriginBtn").addEventListener("click", () => {
+        if (!state.dossier || state.dossier.location.latitude === null) return toast("No coordinates on current IP.");
+        state.origin = {
+          lat: Number(state.dossier.location.latitude),
+          lon: Number(state.dossier.location.longitude),
+          label: state.dossier.location.city || state.dossier.query.ip
+        };
+        state.dossier.location.origin_link = haversine(state.origin.lat, state.origin.lon, state.origin.lat, state.origin.lon);
+        updateRadar(state.dossier);
+        toast(`Origin pinned to ${state.origin.label}`);
+      });
+
+      // -------------------------------------------------------------------
+      // 8. Persistent IP Index Database, Batch Scanner & Side-by-Side Compare
+      // -------------------------------------------------------------------
+      function loadIndex() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(INDEX_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch { return []; }
+      }
+      function saveIndex() {
+        localStorage.setItem(INDEX_KEY, JSON.stringify(state.index.slice(0, MAX_INDEX)));
+        $("indexCountPill").textContent = `${state.index.length} Indexed`;
+        $("idxTabCount").textContent = String(state.index.length);
+      }
+      function upsertIndex(d) {
+        const entry = {
+          ip: d.query.ip,
+          hostname: d.query.resolved_hostname || "",
+          ptr: d.query.reverse_dns || "",
+          asn: d.network.asn || "",
+          prefix: d.network.bgp_prefix || d.mathematics.cidr_block,
+          isp: d.network.isp || "",
+          country: d.location.country_code || "",
+          city: d.location.city || "",
+          lat: d.location.latitude,
+          lon: d.location.longitude,
+          classification: d.network.classification,
+          fcrdns: d.dns.fcrdns.status,
+          rpki: d.network.rpki || "",
+          anycast: d.network.signals.anycast,
+          proxy: d.network.signals.proxy_or_vpn,
+          hosting: d.network.signals.hosting,
+          score: d.exposure.score,
+          timestamp: d.query.queried_at
+        };
+        state.index = [entry, ...state.index.filter((x) => x.ip !== entry.ip)].slice(0, MAX_INDEX);
+        saveIndex();
+        renderIndexTable();
+        renderCompareOptions();
+      }
+
+      function renderIndexTable() {
+        const q = $("indexFilter").value.trim().toLowerCase();
+        const col = state.sortCol;
+        const rows = state.index
+          .filter((r) => !q || `${r.ip} ${r.asn} ${r.country} ${r.city} ${r.isp} ${r.classification}`.toLowerCase().includes(q))
+          .sort((a, b) => {
+            const va = a[col] ?? "";
+            const vb = b[col] ?? "";
+            if (typeof va === "number" && typeof vb === "number") return (va - vb) * state.sortDir;
+            return String(va).localeCompare(String(vb)) * state.sortDir;
+          });
+
+        $("indexTableBody").innerHTML = rows.length
+          ? rows.map((r) => `
+              <tr>
+                <td class="mono copyable" data-open="${esc(r.ip)}"><strong>${esc(r.ip)}</strong></td>
+                <td class="mono">${esc(show(r.asn))}</td>
+                <td>${esc([r.country, r.city].filter(Boolean).join(" · ") || "—")}</td>
+                <td>${esc(r.classification)}</td>
+                <td><span class="badge ${r.score >= 65 ? "err" : (r.score >= 35 ? "warn" : "ok")}">${r.score}</span></td>
+                <td><button type="button" class="btn-mini" data-del="${esc(r.ip)}">×</button></td>
+              </tr>`).join("")
+          : `<tr><td colspan="6" class="muted">No indexed entries match.</td></tr>`;
+
+        $("indexTableBody").querySelectorAll("[data-open]").forEach((el) => el.addEventListener("click", () => {
+          $("ipInput").value = el.dataset.open;
+          setTab("overview");
+          runLookup(el.dataset.open, false);
+        }));
+        $("indexTableBody").querySelectorAll("[data-del]").forEach((el) => el.addEventListener("click", () => {
+          state.index = state.index.filter((x) => x.ip !== el.dataset.del);
+          saveIndex();
+          renderIndexTable();
+          renderCompareOptions();
+        }));
+      }
+
+      document.querySelectorAll("th.sortable").forEach((th) => th.addEventListener("click", () => {
+        const col = th.dataset.sort;
+        if (state.sortCol === col) state.sortDir *= -1;
+        else { state.sortCol = col; state.sortDir = 1; }
+        renderIndexTable();
+      }));
+      $("indexFilter").addEventListener("input", renderIndexTable);
+
+      function renderCompareOptions() {
+        const opts = state.index.map((x) => `<option value="${esc(x.ip)}">${esc(x.ip)}${x.country ? " (" + esc(x.country) + ")" : ""}</option>`).join("");
+        const prevA = $("cmpA").value, prevB = $("cmpB").value;
+        $("cmpA").innerHTML = opts;
+        $("cmpB").innerHTML = opts;
+        if (state.index.length >= 1) $("cmpA").value = state.index.some((x) => x.ip === prevA) ? prevA : state.index[0].ip;
+        if (state.index.length >= 2) $("cmpB").value = state.index.some((x) => x.ip === prevB) ? prevB : state.index[1].ip;
+        renderCompareDiff();
+      }
+
+      function renderCompareDiff() {
+        const a = state.index.find((x) => x.ip === $("cmpA").value);
+        const b = state.index.find((x) => x.ip === $("cmpB").value);
+        if (!a || !b) {
+          $("cmpBody").innerHTML = `<tr><td colspan="3" class="muted">Index at least 2 IPs to compare side-by-side.</td></tr>`;
+          return;
+        }
+        $("cmpHeadA").textContent = a.ip;
+        $("cmpHeadB").textContent = b.ip;
+        const fields = [
+          ["ASN", a.asn, b.asn],
+          ["Prefix / CIDR", a.prefix, b.prefix],
+          ["ISP / Carrier", a.isp, b.isp],
+          ["Country / City", `${a.country} ${a.city}`.trim(), `${b.country} ${b.city}`.trim()],
+          ["Network Role", a.classification, b.classification],
+          ["PTR", a.ptr, b.ptr],
+          ["FCrDNS", a.fcrdns, b.fcrdns],
+          ["RPKI", a.rpki, b.rpki],
+          ["Anycast / Proxy / Host", `${show(a.anycast)} / ${show(a.proxy)} / ${show(a.hosting)}`, `${show(b.anycast)} / ${show(b.proxy)} / ${show(b.hosting)}`],
+          ["Exposure Score", `${a.score}/100`, `${b.score}/100`]
+        ];
+        if (a.lat !== null && b.lat !== null && a.lat !== undefined && b.lat !== undefined) {
+          const dist = haversine(Number(a.lat), Number(a.lon), Number(b.lat), Number(b.lon));
+          fields.push(["Geo Distance Between", `${dist.km.toFixed(1)} km`, `${dist.mi.toFixed(1)} mi (${dist.compass})`]);
+        }
+        $("cmpBody").innerHTML = fields.map(([k, va, vb]) => {
+          const diff = String(va || "—") !== String(vb || "—");
+          return `<tr class="${diff ? "diff-diff" : ""}"><td><strong>${esc(k)}</strong></td><td class="mono">${esc(show(va))}</td><td class="mono">${esc(show(vb))}</td></tr>`;
+        }).join("");
+      }
+      $("cmpA").addEventListener("change", renderCompareDiff);
+      $("cmpB").addEventListener("change", renderCompareDiff);
+
+      // Batch Scanner
+      $("runBatchBtn").addEventListener("click", async () => {
+        const tokens = $("batchInput").value.split(/[\s,;]+/).map((t) => t.trim()).filter(Boolean);
+        const list = [...new Set(tokens)].slice(0, 25);
+        if (!list.length) return toast("Paste at least one IP or domain.");
+        state.batchAbort = false;
+        $("runBatchBtn").disabled = true;
+        $("cancelBatchBtn").classList.remove("hidden");
+        $("batchBadge").textContent = `0 / ${list.length}`;
+        $("batchBadge").className = "badge warn";
+        let okCount = 0;
+        for (let i = 0; i < list.length; i++) {
+          if (state.batchAbort) break;
+          $("batchStatus").textContent = `Scanning ${i + 1}/${list.length}: ${list[i]}`;
+          try {
+            const d = await buildDossier(list[i], false);
+            upsertIndex(d);
+            if (i === list.length - 1 || !state.dossier) renderDossier(d);
+            okCount++;
+          } catch { /* skip bad line */ }
+          $("batchBadge").textContent = `${i + 1} / ${list.length}`;
+          $("batchProgress").style.width = `${Math.round(((i + 1) / list.length) * 100)}%`;
+          if (i < list.length - 1 && !state.batchAbort) await new Promise((r) => setTimeout(r, 350));
+        }
+        $("batchBadge").textContent = state.batchAbort ? `Stopped (${okCount})` : `Done (${okCount}/${list.length})`;
+        $("batchBadge").className = `badge ${state.batchAbort ? "warn" : "ok"}`;
+        $("batchStatus").textContent = `Indexed ${okCount} target(s).`;
+        $("runBatchBtn").disabled = false;
+        $("cancelBatchBtn").classList.add("hidden");
+        toast(`Batch complete: ${okCount}/${list.length} indexed.`);
+      });
+      $("cancelBatchBtn").addEventListener("click", () => { state.batchAbort = true; });
+
+      // Import / Export Index & CSV
+      $("exportIdxJsonBtn").addEventListener("click", () => downloadBlob(JSON.stringify(state.index, null, 2), "ip-wizard-index.json", "application/json"));
+      $("exportIdxCsvBtn").addEventListener("click", () => {
+        if (!state.index.length) return toast("Index is empty.");
+        const cols = ["ip", "hostname", "ptr", "asn", "prefix", "isp", "country", "city", "classification", "fcrdns", "rpki", "score", "timestamp"];
+        const csv = [cols.map(csvCell).join(","), ...state.index.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\r\n");
+        downloadBlob(csv, "ip-wizard-index.csv", "text/csv;charset=utf-8");
+      });
+      $("importIdxBtn").addEventListener("click", () => $("importFile").click());
+      $("importFile").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!Array.isArray(parsed)) throw new Error("Expected JSON array.");
+          const merged = new Map(state.index.map((x) => [x.ip, x]));
+          for (const item of parsed) { if (item && typeof item.ip === "string") merged.set(item.ip, item); }
+          state.index = [...merged.values()].slice(0, MAX_INDEX);
+          saveIndex(); renderIndexTable(); renderCompareOptions();
+          toast(`Imported ${parsed.length} row(s).`);
+        } catch (err) { toast(`Import failed: ${err.message}`); }
+        e.target.value = "";
+      });
+      $("clearIdxBtn").addEventListener("click", () => {
+        state.index = [];
+        saveIndex(); renderIndexTable(); renderCompareOptions();
+        toast("Local IP index cleared.");
+      });
+
+      function exportAttributesCsv() {
+        if (!state.dossier || !state.attributes.length) return toast("Inspect an IP first.");
+        const lines = [
+          ["Category", "Attribute", "Value", "Source", "Confidence"].map(csvCell).join(","),
+          ...state.attributes.map((r) => [r.cat, r.key, r.value, r.source, r.conf].map(csvCell).join(","))
+        ];
+        const slug = state.dossier.query.ip.replaceAll(":", "_");
+        downloadBlob(lines.join("\r\n"), `ip-attributes-${slug}.csv`, "text/csv;charset=utf-8");
+      }
+      $("exportAttrCsvBtn").addEventListener("click", exportAttributesCsv);
+      $("exportAttrCsvBtn2").addEventListener("click", exportAttributesCsv);
+
+      const exportSingleJson = () => {
+        if (!state.dossier) return toast("Inspect an IP first.");
+        downloadBlob(JSON.stringify(state.dossier, null, 2), `ip-wizard-${state.dossier.query.ip.replaceAll(":", "_")}.json`, "application/json");
+      };
+      $("exportJsonBtn").addEventListener("click", exportSingleJson);
+      $("exportJsonBtn2").addEventListener("click", exportSingleJson);
+      $("copyJsonBtn").addEventListener("click", () => state.dossier ? copyText(JSON.stringify(state.dossier, null, 2), "JSON copied") : toast("Inspect an IP first."));
+
+      // -------------------------------------------------------------------
+      // 9. Virtual Wildcard Force-Reply Node
+      // -------------------------------------------------------------------
+      function buildNodePayload(reason) {
+        return {
+          service: "IP Information Wizard — Force-Reply Node",
+          reason,
+          bind: `${state.nodeHost}:${state.nodePort}`,
+          wildcard: state.nodeHost === "0.0.0.0" || state.nodeHost === "::",
+          replies: state.nodeReplies,
+          replied_at: new Date().toISOString(),
+          dossier: state.dossier,
+          ai_summary: state.aiText ? { ...state.aiMeta, words: words(state.aiText), analysis: state.aiText } : null
+        };
+      }
+      function pythonCmd(host, port) {
+        const h = ["0.0.0.0", "::", "127.0.0.1", "::1"].includes(host) ? host : "0.0.0.0";
+        const p = Number.isInteger(port) && port >= 0 && port <= 65535 ? port : 0;
+        return `python3 -c "import http.server,json;H=type('H',(http.server.BaseHTTPRequestHandler,),{'do_GET':lambda s:(s.send_response(200),s.send_header('Content-Type','application/json'),s.end_headers(),s.wfile.write(json.dumps({'node':'IP-Wizard','host':'${h}','port':s.server.server_port}).encode()))});srv=http.server.ThreadingHTTPServer(('${h}',${p}),H);print('Listening http://%s:%d'%srv.server_address);srv.serve_forever()"`;
+      }
+      function updateNodeUi() {
+        $("nodeBadge").textContent = state.nodeActive ? (state.nodeHost === "0.0.0.0" || state.nodeHost === "::" ? "Wildcard Live" : "Local Live") : "Stopped";
+        $("nodeBadge").className = `badge ${state.nodeActive ? "ok" : ""}`;
+        $("nodeBindVal").textContent = state.nodeActive ? `${state.nodeHost}:${state.nodePort}` : "Inactive";
+        $("nodeRepliesVal").textContent = String(state.nodeReplies);
+        $("pyCmd").textContent = pythonCmd($("bindHost").value.trim() || "0.0.0.0", Number($("bindPort").value || 0));
+      }
+      function broadcastNode(reason) {
+        if (!state.channel) return;
+        state.nodeReplies += 1;
+        state.channel.postMessage(buildNodePayload(reason));
+        updateNodeUi();
+      }
+      if (state.channel) {
+        state.channel.addEventListener("message", (ev) => {
+          if (ev.data?.type === "ping" && state.nodeActive) broadcastNode("cross_tab_ping");
+          else if (ev.data?.reason === "cross_tab_ping") toast(`Tab reply: ${ev.data.dossier?.query?.ip || "empty"}`);
+        });
+      }
+      $("probeBtn").addEventListener("click", () => {
+        const h = $("bindHost").value.trim() === "*" ? "0.0.0.0" : ($("bindHost").value.trim() || "0.0.0.0");
+        let p = Number($("bindPort").value || 0);
+        if (Number.isNaN(p) || p < 0 || p > 65535) return toast("Port must be 0-65535.");
+        if (p === 0) { p = 49152 + Math.floor(Math.random() * 14000); $("bindPort").value = String(p); }
+        $("bindHost").value = h; state.nodeHost = h; state.nodePort = p; updateNodeUi();
+        toast(`Allocated ${h}:${p}`);
+      });
+      $("bindNodeBtn").addEventListener("click", () => {
+        const h = $("bindHost").value.trim() === "*" ? "0.0.0.0" : ($("bindHost").value.trim() || "0.0.0.0");
+        let p = Number($("bindPort").value || 0);
+        if (Number.isNaN(p) || p < 0 || p > 65535) return toast("Invalid port.");
+        if (p === 0) { p = 49152 + Math.floor(Math.random() * 14000); $("bindPort").value = String(p); }
+        state.nodeHost = h; state.nodePort = p; state.nodeActive = true; state.nodeReplies = 0;
+        broadcastNode("bound"); toast(`Virtual node active on ${h}:${p}`);
+      });
+      $("stopNodeBtn").addEventListener("click", () => { state.nodeActive = false; updateNodeUi(); toast("Node stopped."); });
+      $("pingNodeBtn").addEventListener("click", () => {
+        if (!state.nodeActive) return toast("Bind the node first.");
+        broadcastNode("manual_ping"); state.channel?.postMessage({ type: "ping" }); toast("Ping broadcast sent.");
+      });
+      $("openReplyBtn").addEventListener("click", () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(buildNodePayload("preview"), null, 2)], { type: "application/json" }));
+        window.open(url, "_blank", "noopener,noreferrer");
+        setTimeout(() => URL.revokeObjectURL(url), 8000);
+      });
+      $("copyPyBtn").addEventListener("click", () => copyText($("pyCmd").textContent, "Command copied"));
+
+      // -------------------------------------------------------------------
+      // 10. Search Actions & Gemini Interactions Streaming
+      // -------------------------------------------------------------------
+      async function runLookup(raw, force = false) {
+        const target = (raw || $("ipInput").value).trim();
+        if (!target) { toast("Enter an IP or domain."); return null; }
+        $("searchBtn").disabled = true; $("searchBtn").textContent = "Indexing…";
+        try {
+          const d = await buildDossier(target, force);
+          renderDossier(d);
+          pushHistory(d.query.ip);
+          toast(`Indexed ${d.query.ip} (${state.attributes.length} attrs)`);
+          return d;
+        } catch (err) {
+          toast(`Error: ${err.message}`, 4200);
+          return null;
+        } finally {
+          $("searchBtn").disabled = false; $("searchBtn").textContent = "Inspect";
+        }
+      }
+
+      $("lookupForm").addEventListener("submit", (e) => { e.preventDefault(); runLookup($("ipInput").value, false); });
+      $("refreshBtn").addEventListener("click", () => runLookup($("ipInput").value, true));
+      document.querySelectorAll(".quick-row [data-ip]").forEach((b) => b.addEventListener("click", () => {
+        $("ipInput").value = b.dataset.ip;
+        runLookup(b.dataset.ip, false);
+      }));
+
+      $("myIpBtn").addEventListener("click", async () => {
+        $("myIpBtn").disabled = true;
+        try {
+          let ip = null;
+          for (const u of ["https://api.ipify.org?format=json", "https://ipwho.is/", "https://ipinfo.io/json"]) {
+            const r = await timedFetchJson("ip-detect", u, 4500);
+            if (r.ok && r.data?.ip) { ip = r.data.ip; break; }
+          }
+          if (!ip) throw new Error("Unable to detect public IP.");
+          $("ipInput").value = ip;
+          const d = await runLookup(ip, true);
+          if (d && d.location.latitude !== null && !state.origin) {
+            state.origin = { lat: Number(d.location.latitude), lon: Number(d.location.longitude), label: d.location.city || ip };
+            updateRadar(d);
+          }
+        } catch (err) { toast(err.message); }
+        finally { $("myIpBtn").disabled = false; }
+      });
+
+      const words = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+      const formatAi = (s) => esc(s)
+        .replace(/\*\*(Who|What|Where|Why|How|When)(:?)\*\*/gi, '<strong class="w-head">$1$2</strong>')
+        .split(/\n{2,}/).filter((p) => p.trim()).map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("");
+
+      $("testKeyBtn").addEventListener("click", async () => {
+        const key = $("geminiKey").value.trim(), model = $("geminiModel").value, mode = $("apiMode").value;
+        if (!key) return toast("Enter your Gemini API key first.");
+        $("geminiBadge").textContent = "Testing…"; $("geminiBadge").className = "badge warn";
+        const t0 = performance.now();
+        try {
+          let reply = "";
+          if (mode === "interactions") {
+            const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+              method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+              body: JSON.stringify({ model, input: "Reply with the single word: ONLINE", store: false, generation_config: { max_output_tokens: 16 } })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            reply = data.output_text || "ONLINE";
+          } else {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+              method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with the single word: ONLINE" }] }], generationConfig: { maxOutputTokens: 16 } })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "ONLINE";
+          }
+          const ms = Math.round(performance.now() - t0);
+          $("geminiBadge").textContent = `${reply.trim().slice(0, 10)} · ${ms}ms`;
+          $("geminiBadge").className = "badge ok";
+          toast(`Connected (${ms}ms)`);
+        } catch (err) {
+          $("geminiBadge").textContent = "Error"; $("geminiBadge").className = "badge err";
+          toast(err.message, 4500);
+        }
+      });
+
+      $("stopStreamBtn").addEventListener("click", () => state.streamAbort?.abort());
+
+      async function streamAi(dossierObj) {
+        const key = $("geminiKey").value.trim();
+        const d = dossierObj || state.dossier;
+        if (!d) return toast("Inspect an IP first.");
+        if (!key) { setTab("ai"); return toast("Paste your Gemini API key first."); }
+
+        setTab("ai");
+        state.streamAbort?.abort();
+        const ctl = new AbortController();
+        state.streamAbort = ctl;
+
+        const model = $("geminiModel").value, tone = $("geminiTone").value, thinking = $("thinkingLevel").value, mode = $("apiMode").value;
+        const sys = `You are the IP Information Wizard, a master network intelligence analyst. Style: ${TONE_MAP[tone] || TONE_MAP.analyst} Write around 400 words (390-415 words) in exactly six short paragraphs headed **Who**, **What**, **Where**, **Why**, **How**, and **When**. Ground every fact strictly in the dossier; never invent private identities or street addresses. Explain uncertainties (anycast, CGNAT, geolocation drift, FCrDNS, RPKI, database mismatch) and the network ideology behind how this address routes traffic.`;
+        const compact = {
+          query: d.query, location: d.location, network: d.network,
+          fcrdns: d.dns.fcrdns, exposure: d.exposure,
+          mathematics: { ...d.mathematics, binary: undefined },
+          rdap: d.rdap, discrepancies: d.discrepancies
+        };
+        const user = `Analyze this verified IP network dossier:\n\n${JSON.stringify(compact, null, 2)}`;
+
+        const out = $("aiOutput");
+        out.classList.remove("empty"); out.classList.add("cursor");
+        out.textContent = "Streaming Who / What / Where / Why / How / When…";
+        $("wordBadge").textContent = "Streaming…"; $("wordBadge").className = "badge warn";
+        $("generateAiBtn").disabled = true; $("stopStreamBtn").classList.remove("hidden");
+
+        let full = "";
+        const t0 = performance.now();
+        try {
+          const temp = tone === "editorial" ? 0.85 : tone === "soc" ? 0.35 : 0.65;
+          let url, body;
+          if (mode === "interactions") {
+            url = "https://generativelanguage.googleapis.com/v1beta/interactions";
+            const generation_config = { max_output_tokens: 1200, temperature: temp };
+            if (thinking !== "auto") generation_config.thinking_level = thinking;
+            body = { model, system_instruction: sys, input: user, store: false, stream: true, generation_config };
+          } else {
+            url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+            body = { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 1200, temperature: temp } };
+          }
+          const res = await fetch(url, {
+            method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify(body), signal: ctl.signal
+          });
+          if (!res.ok) {
+            const ej = await res.json().catch(() => ({}));
+            throw new Error(ej.error?.message || `HTTP ${res.status}`);
+          }
+          const reader = res.body.getReader();
+          const dec = new TextDecoder();
+          let buf = "";
+          const handleBlock = (blk) => {
+            for (const line of blk.split(/\r?\n/)) {
+              if (!line.startsWith("data:")) continue;
+              const raw = line.slice(5).trim();
+              if (!raw || raw === "[DONE]") continue;
+              let payload;
+              try { payload = JSON.parse(raw); } catch { continue; }
+              let chunk = "";
+              if (mode === "interactions") {
+                if (payload.event_type === "step.delta" && payload.delta?.type === "text") chunk = payload.delta.text || "";
+                else if (payload.event_type === "error" || payload.error) throw new Error(payload.error?.message || "Stream error");
+              } else {
+                chunk = (payload.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+              }
+              if (chunk) {
+                full += chunk;
+                out.innerHTML = formatAi(full);
+                $("wordBadge").textContent = `${words(full)} / 400 words`;
+              }
+            }
+          };
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const parts = buf.split(/\r?\n\r?\n/);
+            buf = parts.pop() || "";
+            parts.forEach(handleBlock);
+          }
+          if (buf.trim()) handleBlock(buf);
+
+          const ms = Math.round(performance.now() - t0);
+          const wc = words(full);
+          state.aiText = full;
+          state.aiMeta = { ip: d.query.ip, model, tone, generated_at: new Date().toISOString() };
+          $("wordBadge").textContent = `${wc} words · ${ms}ms`;
+          $("wordBadge").className = `badge ${wc >= 350 && wc <= 460 ? "ok" : "warn"}`;
+          $("geminiBadge").textContent = `${model} · ${ms}ms`;
+          $("geminiBadge").className = "badge ok";
+          if (state.nodeActive) broadcastNode("ai_ready");
+        } catch (err) {
+          if (err.name === "AbortError") { state.aiText = full; $("wordBadge").textContent = `Stopped (${words(full)}w)`; }
+          else { out.textContent = `Error: ${err.message}`; $("wordBadge").textContent = "Failed"; $("wordBadge").className = "badge err"; toast(err.message, 4500); }
+        } finally {
+          out.classList.remove("cursor");
+          $("generateAiBtn").disabled = false;
+          $("stopStreamBtn").classList.add("hidden");
+        }
+      }
+
+      $("generateAiBtn").addEventListener("click", () => streamAi(null));
+      $("forceAiBtn").addEventListener("click", async () => {
+        const d = await runLookup($("ipInput").value, true);
+        if (d) await streamAi(d);
+      });
+      $("copyAiBtn").addEventListener("click", () => state.aiText ? copyText(state.aiText, "Essay copied") : toast("Generate the essay first."));
+      $("downloadAiMdBtn").addEventListener("click", () => {
+        if (!state.aiText || !state.dossier) return toast("Generate the essay first.");
+        const slug = state.dossier.query.ip.replaceAll(":", "_");
+        downloadBlob(`# IP Analysis: ${state.dossier.query.ip}\n\n${state.aiText}\n`, `ip-ai-${slug}.md`, "text/markdown;charset=utf-8");
+      });
+
+      // Boot
+      state.index = loadIndex();
+      saveIndex();
+      renderHistory();
+      renderIndexTable();
+      renderCompareOptions();
+      updateNodeUi();
+    })();
+  </script>
+</body>
+</html>
